@@ -11,7 +11,7 @@ services:
     volumes:
       - db_data:/var/opt/mssql
     healthcheck:
-      test: [ "CMD-SHELL", "sqlcmd -S localhost -U sa -P $${MSSQL_SA_PASSWORD} -Q 'SELECT 1'" ]
+      test: [ "CMD-SHELL", "sqlcmd -S localhost -U sa -P ${MSSQL_SA_PASSWORD} -Q 'SELECT 1'" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -24,11 +24,11 @@ services:
     container_name: taskmanager_api
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ConnectionStrings__DefaultConnection: Server=db;Database=TaskManager;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=false
-      JwtSettings__SecretKey: ${JWT_SECRET_KEY}
-      JwtSettings__Issuer: TaskManagerApi
-      JwtSettings__Audience: TaskManagerClient
-      JwtSettings__ExpiryHours: 24
+      ConnectionStrings__DefaultConnection: Server=db;Database=TaskManagerDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=false
+      Jwt__Secret: ${JWT_SECRET}
+      Jwt__Issuer: ${JWT_ISSUER:-TaskManagerAPI}
+      Jwt__Audience: ${JWT_AUDIENCE:-TaskManagerClient}
+      AllowedOrigins: ${ALLOWED_ORIGINS:-http://localhost:4200}
     ports:
       - "5000:5000"
     depends_on:
