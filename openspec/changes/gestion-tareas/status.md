@@ -53,4 +53,4 @@ _(empty — tasks not yet generated)_
 
 ## Next Recommended
 
-`apply` — PR #1: backend scaffolding + Docker. Branch: `feat/gestion-tareas-01-scaffolding`. Next: PR #2 (Domain layer) after PR #1 review.
+<`apply` — PR #1 merged. Next: PR #2 (Domain layer) — create entities and enums.
