@@ -16,6 +16,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    networks:
+      - appnet
 
   backend:
     build:
@@ -28,13 +30,34 @@ services:
       Jwt__Secret: ${JWT_SECRET}
       Jwt__Issuer: ${JWT_ISSUER:-TaskManagerAPI}
       Jwt__Audience: ${JWT_AUDIENCE:-TaskManagerClient}
-      AllowedOrigins: ${ALLOWED_ORIGINS:-http://localhost:4200}
+      AllowedOrigins: ${ALLOWED_ORIGINS:-http://localhost:4200,http://frontend:80}
     ports:
       - "5000:5000"
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
+    networks:
+      - appnet
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        API_URL: http://backend:5000/api
+    container_name: taskmanager_frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - appnet
+
+networks:
+  appnet:
+    driver: bridge
 
 volumes:
   db_data:
