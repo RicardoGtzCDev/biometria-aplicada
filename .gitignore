@@ -1,0 +1,47 @@
+# .NET
+**/bin/
+**/obj/
+**/*.user
+**/*.suo
+**/*.rsuser
+**/launchSettings.json
+**/[Dd]ebug/
+**/[Rr]elease/
+**/Publish/
+
+# Build results
+*.dll
+*.exe
+*.pdb
+*.mdb
+*.cache
+
+# NuGet
+**/packages/
+**/*.nupkg
+**/.nuget/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Sensitive configuration
+.env
+.env.local
+.env.*.local
+appsettings.*.local.json
+appsettings.*.Development.json
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.dockerignore
