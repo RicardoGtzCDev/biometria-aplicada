@@ -7,7 +7,7 @@
 | Layer | Technology |
 |---|---|
 | Backend | ASP.NET Core 8, EF Core 8, JWT (HMAC-SHA256), BCrypt |
-| Frontend | Angular 20 standalone, lazy routes |
+| Frontend | Angular 20 standalone, lazy routes, NgRx SignalStore |
 | Database | SQL Server 2022 |
 | Auth | OWASP-compliant passwords, JWT 24h |
 | CI/CD | GitHub Actions |
@@ -60,6 +60,17 @@ Audit trail. `TaskDeleteLog` records who deleted a task and when. Combined with 
 
 ### Why Angular standalone components?
 Angular 20 defaults to standalone components with no NgModules. Simpler mental model, smaller bundle size, easier lazy loading.
+
+### Why NgRx SignalStore instead of plain signals?
+Plain Angular signals handle component-level state well but don't solve shared state across components or async operations cleanly. NgRx SignalStore provides:
+
+- **Shared state**: `AuthStore` and `TaskStore` are injectable singletons consumed by multiple components.
+- **`rxMethod`**: Declarative async handling with automatic subscription management — no manual subscribe/unsubscribe.
+- **`patchState`**: Immutable state updates without boilerplate.
+- **`withStorageSync`**: Auth persistence to localStorage with no extra code.
+- **Deep-compare query cache**: `distinctUntilChanged(isEqual)` prevents redundant HTTP calls when filters haven't changed.
+
+Full NgRx (actions/reducers/selectors/effects) is overkill for this project scope.
 
 ### Why SQL Server instead of PostgreSQL?
 Specified in the interview requirements. EF Core handles both equally well.
@@ -142,7 +153,11 @@ backend/
 
 frontend/
 └── src/app/
-    ├── core/            # Services, guards, interceptors
+    ├── core/
+    │   ├── stores/       # NgRx SignalStore: auth.store.ts, task.store.ts
+    │   ├── services/     # HTTP services (stateless wrappers)
+    │   ├── guards/       # Auth guard (uses AuthStore)
+    │   └── interceptors/ # JWT interceptor
     ├── features/         # Auth, Tasks (lazy-loaded)
     └── shared/           # Components, pipes, models
 
