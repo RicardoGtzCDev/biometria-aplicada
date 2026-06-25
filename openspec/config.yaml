@@ -1,11 +1,10 @@
 strict_tdd: false
 context: |
-  biometria-aplicada is a Unclassified software project project.
-  Detected markers: none.
-  No reliable test runner was detected; verify testing manually before enabling strict TDD.
-  Unit tests: none.
-  Integration tests: none.
-  E2E tests: none.
+  biometria-aplicada is a full-stack interview project: ASP.NET Core 8 Web API (backend)
+  and Angular 20 SPA (frontend), both with unit test suites.
+  Backend targets net8.0; this environment only has .NET 10.0.109 installed (no net8.0 SDK).
+  Frontend tests (Jasmine/Karma) require Chrome/Chromium (not available in this environment).
+  Strict TDD is disabled until the environment gap is resolved.
 rules:
   proposal:
     require_problem_statement: true
@@ -20,32 +19,47 @@ rules:
   verify:
     test_command: ""
 testing:
-  detected: "2026-06-24"
+  detected: "2026-06-25"
   runner:
-    command: ""
-    framework: ""
+    backend:
+      command: "dotnet test"
+      framework: "xUnit 2.9.2"
+      notes: "Requires .NET 8 SDK (not installed in this environment — only net10.0.109 available)"
+    frontend:
+      command: "ng test"
+      framework: "Jasmine 5 + Karma 6"
+      notes: "Requires Chrome/Chromium (not installed in this environment)"
   layers:
-    unit: ""
-    integration: ""
-    e2e: ""
+    unit: "backend (xUnit/Moq/FluentAssertions) + frontend (Jasmine/Karma)"
+    integration: "none"
+    e2e: "none"
   commands:
     unit:
-      []
+      - backend: "cd backend && dotnet test"
+      - frontend: "cd frontend && npx ng test --browsers=ChromeHeadless --watch=false"
     integration:
       []
     e2e:
       []
   coverage:
-    command: ""
+    command: "dotnet test --collect:\"XPlat Code Coverage\""
     commands:
-      []
+      - backend: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
+      - frontend: "npx ng test --code-coverage --browsers=ChromeHeadless"
 quality:
-  lint: ""
+  lint:
+    backend: "dotnet format --verify-no-changes"
+    frontend: "npx ng lint"
   lint_commands:
-    []
-  typecheck: ""
+    - backend: "cd backend && dotnet format --verify-no-changes"
+    - frontend: "cd frontend && npx ng lint"
+  typecheck:
+    frontend: "npx tsc --noEmit"
   typecheck_commands:
-    []
-  format: ""
+    - frontend: "cd frontend && npx tsc --noEmit"
+  format:
+    backend: "dotnet format"
+    frontend: "npx prettier --write ."
   format_commands:
-    []
+    - backend: "cd backend && dotnet format"
+    - frontend: "cd frontend && npx prettier --write ."
