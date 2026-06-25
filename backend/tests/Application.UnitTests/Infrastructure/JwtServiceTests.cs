@@ -28,7 +28,7 @@ public class JwtServiceTests
         var handler = new JwtSecurityTokenHandler();
         var jwt = handler.ReadJwtToken(token);
 
-        jwt.Claims.Should().Contain(c => c.Type == "email" && c.Value == "user@test.com");
+        jwt.Claims.Should().Contain(c => c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress" && c.Value == "user@test.com");
         jwt.Issuer.Should().Be(Issuer);
         jwt.Audiences.Should().Contain(Audience);
     }

@@ -2,9 +2,10 @@ strict_tdd: false
 context: |
   biometria-aplicada is a full-stack interview project: ASP.NET Core 8 Web API (backend)
   and Angular 20 SPA (frontend), both with unit test suites.
-  Backend targets net8.0; this environment only has .NET 10.0.109 installed (no net8.0 SDK).
-  Frontend tests (Jasmine/Karma) require Chrome/Chromium (not available in this environment).
-  Strict TDD is disabled until the environment gap is resolved.
+  .NET SDK managed via dotnetup (user-level, ~/.local/share/dotnet).
+  dotnetup supports bash/zsh/pwsh but not fish shell — add ~/.local/share/dotnet to PATH manually.
+  Frontend tests (Jasmine/Karma) require Chrome/Chromium.
+  Strict TDD is disabled until a proper test runner is configured.
 rules:
   proposal:
     require_problem_statement: true
@@ -15,20 +16,21 @@ rules:
   tasks:
     protect_review_workload: true
   apply:
-    test_command: ""
+    test_command: "cd backend && dotnet test"
   verify:
-    test_command: ""
+    test_command: "cd backend && dotnet test"
 testing:
   detected: "2026-06-25"
   runner:
     backend:
-      command: "dotnet test"
+      command: "cd backend && dotnet test"
       framework: "xUnit 2.9.2"
-      notes: "Requires .NET 8 SDK (not installed in this environment — only net10.0.109 available)"
+      working: true
     frontend:
-      command: "ng test"
+      command: "cd frontend && npx ng test --browsers=ChromeHeadless --watch=false"
       framework: "Jasmine 5 + Karma 6"
-      notes: "Requires Chrome/Chromium (not installed in this environment)"
+      working: false
+      notes: "Requires Chrome/Chromium — install 'chromium' via pacman"
   layers:
     unit: "backend (xUnit/Moq/FluentAssertions) + frontend (Jasmine/Karma)"
     integration: "none"
@@ -42,24 +44,24 @@ testing:
     e2e:
       []
   coverage:
-    command: "dotnet test --collect:\"XPlat Code Coverage\""
+    command: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
     commands:
       - backend: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
-      - frontend: "npx ng test --code-coverage --browsers=ChromeHeadless"
+      - frontend: "cd frontend && npx ng test --code-coverage --browsers=ChromeHeadless"
 quality:
   lint:
-    backend: "dotnet format --verify-no-changes"
-    frontend: "npx ng lint"
+    backend: "cd backend && dotnet format --verify-no-changes"
+    frontend: "cd frontend && npx ng lint"
   lint_commands:
     - backend: "cd backend && dotnet format --verify-no-changes"
     - frontend: "cd frontend && npx ng lint"
   typecheck:
-    frontend: "npx tsc --noEmit"
+    frontend: "cd frontend && npx tsc --noEmit"
   typecheck_commands:
     - frontend: "cd frontend && npx tsc --noEmit"
   format:
-    backend: "dotnet format"
-    frontend: "npx prettier --write ."
+    backend: "cd backend && dotnet format"
+    frontend: "cd frontend && npx prettier --write ."
   format_commands:
     - backend: "cd backend && dotnet format"
     - frontend: "cd frontend && npx prettier --write ."
