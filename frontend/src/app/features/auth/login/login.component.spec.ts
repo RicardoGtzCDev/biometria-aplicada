@@ -54,7 +54,7 @@ describe('LoginComponent', () => {
     component.form.setValue({ email: 'test@test.com', password: 'password123' });
     component.onSubmit();
 
-    const req = httpMock.expectOne('/api/auth/login');
+    const req = httpMock.expectOne('http://localhost:5000/api/auth/login');
     expect(req.request.method).toBe('POST');
   });
 });

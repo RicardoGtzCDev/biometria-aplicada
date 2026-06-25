@@ -28,6 +28,9 @@ describe('TaskListComponent', () => {
       ],
     }).compileComponents();
 
+    // Mock window.confirm BEFORE creating component to prevent blocking dialogs
+    spyOn(window, 'confirm').and.returnValue(false);
+
     component = TestBed.createComponent(TaskListComponent).componentInstance;
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -35,7 +38,7 @@ describe('TaskListComponent', () => {
   afterEach(() => httpMock.verify());
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(component.tasks).toEqual([]);
   });
 
   it('should have empty tasks array on init', () => {
@@ -45,7 +48,7 @@ describe('TaskListComponent', () => {
   it('should call GET /api/tasks on loadTasks', () => {
     component.loadTasks();
 
-    const req = httpMock.expectOne('/api/tasks');
+    const req = httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks') && !r.url.includes('?'));
     expect(req.request.method).toBe('GET');
     req.flush({ items: [], totalCount: 0, page: 1, pageSize: 10 });
   });
@@ -53,7 +56,7 @@ describe('TaskListComponent', () => {
   it('should populate tasks and totalCount on successful load', () => {
     component.loadTasks();
 
-    const req = httpMock.expectOne('/api/tasks');
+    const req = httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks') && !r.url.includes('?'));
     req.flush({ items: [MOCK_TASK], totalCount: 1, page: 1, pageSize: 10 });
 
     expect(component.tasks).toHaveSize(1);
@@ -62,19 +65,17 @@ describe('TaskListComponent', () => {
   });
 
   it('should reset page to 1 and reload on filter change', () => {
-    component.loadTasks();
-    httpMock.expectOne('/api/tasks');
-
     component.filterForm.setValue({ title: 'filter', status: 'Pendiente', priority: null });
     component.onFilterChange();
 
-    const req = httpMock.expectOne(r => r.url.includes('title=filter'));
+    const req = httpMock.expectOne(r => r.urlWithParams.includes('title=filter'));
     expect(req.request.params.get('page')).toBe('1');
   });
 
   it('should decrease page on prevPage when page > 1', () => {
     component.query = { page: 2, pageSize: 10 };
     component.prevPage();
+    httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks')).flush({ items: [], totalCount: 0 });
     expect(component.query.page).toBe(1);
   });
 
@@ -88,6 +89,7 @@ describe('TaskListComponent', () => {
     component.query = { page: 1, pageSize: 10 };
     component.totalCount = 20;
     component.nextPage();
+    httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks')).flush({ items: [], totalCount: 0 });
     expect(component.query.page).toBe(2);
   });
 
@@ -102,7 +104,7 @@ describe('TaskListComponent', () => {
     spyOn(component as any, 'loadTasks').and.callThrough();
 
     component.deleteTask(MOCK_TASK);
-    // confirm() returns false in tests by default — no HTTP call expected
+    // confirm() returns false (mocked above) — no HTTP DELETE call expected
     expect(component.tasks).toHaveSize(1);
   });
 });

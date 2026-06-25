@@ -66,7 +66,7 @@ describe('RegisterComponent', () => {
     component.form.setValue({ email: 'test@test.com', password: 'Password1!', confirmPassword: 'Password1!' });
     component.onSubmit();
 
-    const req = httpMock.expectOne('/api/auth/register');
+    const req = httpMock.expectOne('http://localhost:5000/api/auth/register');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ email: 'test@test.com', password: 'Password1!' });
   });

@@ -4,7 +4,7 @@ context: |
   and Angular 20 SPA (frontend), both with unit test suites.
   .NET SDK managed via dotnetup (user-level, ~/.local/share/dotnet).
   dotnetup supports bash/zsh/pwsh but not fish shell — add ~/.local/share/dotnet to PATH manually.
-  Frontend tests (Jasmine/Karma) require Chrome/Chromium.
+  Frontend tests use karma.conf.js with ChromeHeadlessNoSandbox launcher.
   Strict TDD is disabled until a proper test runner is configured.
 rules:
   proposal:
@@ -27,10 +27,10 @@ testing:
       framework: "xUnit 2.9.2"
       working: true
     frontend:
-      command: "cd frontend && npx ng test --browsers=ChromeHeadless --watch=false"
+      command: "cd frontend && npx ng test --watch=false"
       framework: "Jasmine 5 + Karma 6"
-      working: false
-      notes: "Requires Chrome/Chromium — install 'chromium' via pacman"
+      working: true
+      notes: "Requires karma.conf.js with ChromeHeadlessNoSandbox launcher (--no-sandbox)"
   layers:
     unit: "backend (xUnit/Moq/FluentAssertions) + frontend (Jasmine/Karma)"
     integration: "none"
@@ -38,7 +38,7 @@ testing:
   commands:
     unit:
       - backend: "cd backend && dotnet test"
-      - frontend: "cd frontend && npx ng test --browsers=ChromeHeadless --watch=false"
+      - frontend: "cd frontend && npx ng test --watch=false"
     integration:
       []
     e2e:
@@ -47,7 +47,7 @@ testing:
     command: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
     commands:
       - backend: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
-      - frontend: "cd frontend && npx ng test --code-coverage --browsers=ChromeHeadless"
+      - frontend: "cd frontend && npx ng test --watch=false --code-coverage"
 quality:
   lint:
     backend: "cd backend && dotnet format --verify-no-changes"

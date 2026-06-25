@@ -3,6 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { RouterTestingModule } from '@angular/router/testing';
 import { TaskDetailComponent } from './task-detail.component';
 import { Task } from '../../../shared/models/task.model';
+import { ActivatedRoute } from '@angular/router';
 
 const MOCK_TASK: Task = {
   id: 1,
@@ -26,6 +27,12 @@ describe('TaskDetailComponent', () => {
         RouterTestingModule,
         TaskDetailComponent,
       ],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => '1' } } },
+        },
+      ],
     }).compileComponents();
 
     component = TestBed.createComponent(TaskDetailComponent).componentInstance;
@@ -45,7 +52,7 @@ describe('TaskDetailComponent', () => {
   it('should call GET /api/tasks/:id and populate task on init', () => {
     component.ngOnInit();
 
-    const req = httpMock.expectOne('/api/tasks/NaN');
+    const req = httpMock.expectOne('http://localhost:5000/api/tasks/1');
     expect(req.request.method).toBe('GET');
     req.flush(MOCK_TASK);
 
@@ -56,7 +63,7 @@ describe('TaskDetailComponent', () => {
   it('should set task to null on load error', () => {
     component.ngOnInit();
 
-    const req = httpMock.expectOne('/api/tasks/NaN');
+    const req = httpMock.expectOne('http://localhost:5000/api/tasks/1');
     req.flush('Not found', { status: 404, statusText: 'Not Found' });
 
     expect(component.task).toBeNull();
