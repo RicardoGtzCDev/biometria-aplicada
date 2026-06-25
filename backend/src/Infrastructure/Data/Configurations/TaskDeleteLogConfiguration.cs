@@ -15,6 +15,9 @@ public class TaskDeleteLogConfiguration : IEntityTypeConfiguration<TaskDeleteLog
         builder.Property(l => l.DeletedAt)
                .IsRequired();
 
+        // Soft-delete query filter — mirrors TaskItem filter so cascade loads don't break
+        builder.HasQueryFilter(l => l.Task == null || !l.Task.IsDeleted);
+
         // Relationships
         builder.HasOne(l => l.Task)
                .WithOne()

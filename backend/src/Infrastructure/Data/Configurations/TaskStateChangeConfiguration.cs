@@ -13,7 +13,7 @@ public class TaskStateChangeConfiguration : IEntityTypeConfiguration<TaskStateCh
         builder.HasKey(sc => sc.Id);
 
         builder.Property(sc => sc.OldStatus)
-               .IsRequired()
+               .IsRequired(false)
                .HasConversion<string>();
 
         builder.Property(sc => sc.NewStatus)
@@ -22,6 +22,9 @@ public class TaskStateChangeConfiguration : IEntityTypeConfiguration<TaskStateCh
 
         builder.Property(sc => sc.ChangedAt)
                .IsRequired();
+
+        // Soft-delete query filter — mirrors TaskItem filter so cascade loads don't break
+        builder.HasQueryFilter(sc => sc.Task == null || !sc.Task.IsDeleted);
 
         // Relationships
         builder.HasOne(sc => sc.Task)
