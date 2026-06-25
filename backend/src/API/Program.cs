@@ -35,6 +35,26 @@ try
             m => Environment.GetEnvironmentVariable(m.Groups[1].Value) ?? m.Value);
         builder.Configuration["ConnectionStrings:DefaultConnection"] = connStr;
     }
+
+    // ─── JWT config ──────────────────────────────────────────────────────────────
+    // Patch Jwt values from env vars (DotNetEnv sets them, but ASP.NET config
+    // needs to read from env, not from the static appsettings.json default).
+    var envJwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET");
+    if (!string.IsNullOrEmpty(envJwtSecret))
+    {
+        builder.Configuration["Jwt:Secret"] = envJwtSecret;
+    }
+    var envJwtIssuer = Environment.GetEnvironmentVariable("JWT_ISSUER");
+    if (!string.IsNullOrEmpty(envJwtIssuer))
+    {
+        builder.Configuration["Jwt:Issuer"] = envJwtIssuer;
+    }
+    var envJwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE");
+    if (!string.IsNullOrEmpty(envJwtAudience))
+    {
+        builder.Configuration["Jwt:Audience"] = envJwtAudience;
+    }
+
     builder.Services.AddDbContext<TaskManagerDbContext>(options =>
         options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
