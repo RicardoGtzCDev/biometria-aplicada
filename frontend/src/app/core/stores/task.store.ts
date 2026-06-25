@@ -160,7 +160,7 @@ export const TaskStore = signalStore(
       },
 
       reload(): void {
-        TaskStore.loadTasks(store.query());
+        this.loadTasks(store.query());
       },
     };
   })

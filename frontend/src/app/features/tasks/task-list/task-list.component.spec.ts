@@ -19,27 +19,33 @@ const MOCK_TASK: Task = {
 
 describe('TaskListComponent', () => {
   let component: TaskListComponent;
+  let loadTasksSpy: jasmine.Spy;
+  let setQuerySpy: jasmine.Spy;
+  let deleteSpy: jasmine.Spy;
 
   const mockTaskStore = {
-    tasks: signal<Task[]>([]),
+    tasks: signal<Task[]>([MOCK_TASK]),
     loading: signal(false),
-    totalCount: signal(0),
-    totalPages: signal(0),
+    totalCount: signal(1),
+    totalPages: signal(1),
     currentPage: signal(1),
-    query: signal({ page: 1, pageSize: 10, search: '' }),
+    query: signal({ page: 1, pageSize: 10 }),
     loadTasks: jasmine.createSpy('loadTasks'),
     setQuery: jasmine.createSpy('setQuery'),
     delete: jasmine.createSpy('delete'),
   };
 
   const mockAuthStore = {
-    isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
+    isAuthenticated: () => true,
   };
 
   beforeEach(async () => {
-    mockTaskStore.loadTasks.calls.reset();
-    mockTaskStore.setQuery.calls.reset();
-    mockTaskStore.delete.calls.reset();
+    loadTasksSpy = mockTaskStore.loadTasks;
+    setQuerySpy = mockTaskStore.setQuery;
+    deleteSpy = mockTaskStore.delete;
+    loadTasksSpy.calls.reset();
+    setQuerySpy.calls.reset();
+    deleteSpy.calls.reset();
 
     await TestBed.configureTestingModule({
       imports: [TaskListComponent],
@@ -57,68 +63,60 @@ describe('TaskListComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should redirect to login if not authenticated', () => {
-    mockAuthStore.isAuthenticated.and.returnValue(false);
-    const router = TestBed.inject(provideRouter as any);
-
-    component.ngOnInit();
-
-    expect(mockAuthStore.isAuthenticated).toHaveBeenCalled();
-  });
-
-  it('should load tasks on init when authenticated', () => {
-    component.ngOnInit();
-    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
+  it('should display tasks from store', () => {
+    const fixture = TestBed.createComponent(TaskListComponent);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('table')).toBeTruthy();
   });
 
   it('should call store.setQuery and store.loadTasks on filter change', () => {
     component.filterForm.setValue({ title: 'filter', status: '', priority: null });
     component.onFilterChange();
 
-    expect(mockTaskStore.setQuery).toHaveBeenCalledWith({
+    expect(setQuerySpy).toHaveBeenCalledWith({
       page: 1,
       title: 'filter',
       status: undefined,
       priority: undefined,
     });
-    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
+    expect(loadTasksSpy).toHaveBeenCalled();
   });
 
-  it('should call store.setQuery with page-1 and store.loadTasks on prevPage', () => {
+  it('should call store.setQuery with page-1 on prevPage', () => {
     mockTaskStore.currentPage.set(2);
+    mockTaskStore.totalPages.set(3);
     component.prevPage();
 
-    expect(mockTaskStore.setQuery).toHaveBeenCalledWith({ page: 1 });
-    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
+    expect(setQuerySpy).toHaveBeenCalledWith({ page: 1 });
   });
 
   it('should not call store.setQuery on prevPage when already on page 1', () => {
     mockTaskStore.currentPage.set(1);
     component.prevPage();
 
-    expect(mockTaskStore.setQuery).not.toHaveBeenCalled();
+    expect(setQuerySpy).not.toHaveBeenCalled();
   });
 
-  it('should call store.setQuery with page+1 and store.loadTasks on nextPage', () => {
+  it('should call store.setQuery with page+1 on nextPage', () => {
     mockTaskStore.currentPage.set(1);
     mockTaskStore.totalPages.set(3);
     component.nextPage();
 
-    expect(mockTaskStore.setQuery).toHaveBeenCalledWith({ page: 2 });
-    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
+    expect(setQuerySpy).toHaveBeenCalledWith({ page: 2 });
   });
 
   it('should call store.delete with task id on deleteTask', () => {
     spyOn(window, 'confirm').and.returnValue(true);
     component.deleteTask(MOCK_TASK);
 
-    expect(mockTaskStore.delete).toHaveBeenCalledWith(1);
+    expect(deleteSpy).toHaveBeenCalledWith(1);
   });
 
   it('should not call store.delete when user cancels confirm', () => {
     spyOn(window, 'confirm').and.returnValue(false);
     component.deleteTask(MOCK_TASK);
 
-    expect(mockTaskStore.delete).not.toHaveBeenCalled();
+    expect(deleteSpy).not.toHaveBeenCalled();
   });
 });

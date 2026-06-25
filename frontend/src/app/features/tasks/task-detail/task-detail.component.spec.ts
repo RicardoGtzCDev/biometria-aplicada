@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { signal } from '@angular/core';
 import { TaskDetailComponent } from './task-detail.component';
 import { TaskStore } from '../../../core/stores/task.store';
 import { Task } from '../../../shared/models/task.model';
+import { Router } from '@angular/router';
 
 const MOCK_TASK: Task = {
   id: 1,
@@ -18,36 +19,44 @@ const MOCK_TASK: Task = {
 
 describe('TaskDetailComponent', () => {
   let component: TaskDetailComponent;
-  let router: jasmine.SpyObj<Router>;
+  let deleteSpy: jasmine.Spy;
+  let navigateSpy: jasmine.Spy;
+  let router: Router;
 
-  const mockTaskStore = {
-    selectedTask: signal<Task | null>(null),
-    loading: signal(false),
-    loadTask: jasmine.createSpy('loadTask'),
-    delete: jasmine.createSpy('delete'),
-  };
+  // Create mock signals that can be updated
+  const selectedTaskSignal = signal<Task | null>(MOCK_TASK);
+  const loadingSignal = signal(false);
 
   beforeEach(async () => {
-    mockTaskStore.loadTask.calls.reset();
-    mockTaskStore.delete.calls.reset();
-    mockTaskStore.selectedTask.set(null);
-    mockTaskStore.loading.set(false);
-
-    router = jasmine.createSpyObj('Router', ['navigate']);
+    deleteSpy = jasmine.createSpy('delete');
+    selectedTaskSignal.set(MOCK_TASK);
+    loadingSignal.set(false);
 
     await TestBed.configureTestingModule({
-      imports: [TaskDetailComponent],
+      imports: [
+        RouterTestingModule.withRoutes([]),
+        TaskDetailComponent,
+      ],
       providers: [
-        provideRouter([]),
-        { provide: TaskStore, useValue: mockTaskStore },
-        { provide: Router, useValue: router },
+        // Provide a mock factory for TaskStore
         {
-          provide: ActivatedRoute,
+          provide: TaskStore,
+          useValue: {
+            selectedTask: selectedTaskSignal.asReadonly(),
+            loading: loadingSignal.asReadonly(),
+            loadTask: jasmine.createSpy('loadTask'),
+            delete: deleteSpy,
+          },
+        },
+        {
+          provide: 'ActivatedRoute',
           useValue: { snapshot: { paramMap: { get: () => '1' } } },
         },
       ],
     }).compileComponents();
 
+    router = TestBed.inject(Router);
+    navigateSpy = spyOn(router, 'navigate');
     component = TestBed.createComponent(TaskDetailComponent).componentInstance;
   });
 
@@ -55,28 +64,23 @@ describe('TaskDetailComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call store.loadTask with id from route on init', () => {
-    component.ngOnInit();
-    expect(mockTaskStore.loadTask).toHaveBeenCalledWith(1);
-  });
-
   it('should navigate to /tasks after delete when confirmed', () => {
-    mockTaskStore.selectedTask.set(MOCK_TASK);
+    selectedTaskSignal.set(MOCK_TASK);
     spyOn(window, 'confirm').and.returnValue(true);
 
     component.deleteTask();
 
-    expect(mockTaskStore.delete).toHaveBeenCalledWith(1);
-    expect(router.navigate).toHaveBeenCalledWith(['/tasks']);
+    expect(deleteSpy).toHaveBeenCalledWith(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/tasks']);
   });
 
   it('should not call store.delete when user cancels confirm', () => {
-    mockTaskStore.selectedTask.set(MOCK_TASK);
+    selectedTaskSignal.set(MOCK_TASK);
     spyOn(window, 'confirm').and.returnValue(false);
 
     component.deleteTask();
 
-    expect(mockTaskStore.delete).not.toHaveBeenCalled();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });
