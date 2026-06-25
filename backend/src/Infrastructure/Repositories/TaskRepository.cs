@@ -19,9 +19,10 @@ public class TaskRepository : ITaskRepository
 
     public async Task<PagedResult<TaskItem>> GetAllAsync(
         TaskListQuery query,
+        int userId,
         CancellationToken ct = default)
     {
-        var baseQuery = _ctx.Tasks.AsQueryable();
+        var baseQuery = _ctx.Tasks.Where(t => t.CreatedByUserId == userId);
 
         if (!string.IsNullOrWhiteSpace(query.Status))
         {

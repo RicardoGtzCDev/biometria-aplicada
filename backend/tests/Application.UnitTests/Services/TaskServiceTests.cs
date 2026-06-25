@@ -87,7 +87,7 @@ public class TaskServiceTests
         _taskRepo.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>()))
                  .ReturnsAsync(task);
 
-        var result = await _taskService.GetByIdAsync(5);
+        var result = await _taskService.GetByIdAsync(5, UserId);
 
         result.Id.Should().Be(5);
         result.Title.Should().Be("Find me");
@@ -99,10 +99,23 @@ public class TaskServiceTests
         _taskRepo.Setup(r => r.GetByIdAsync(999, It.IsAny<CancellationToken>()))
                  .ReturnsAsync((TaskItem?)null);
 
-        var act = () => _taskService.GetByIdAsync(999);
+        var act = () => _taskService.GetByIdAsync(999, UserId);
 
         await act.Should().ThrowAsync<NotFoundException>()
                         .WithMessage("*999*not found*");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_WrongUser_ThrowsNotFoundException()
+    {
+        var task = CreateTestTask(id: 5, createdByUserId: 999);
+        _taskRepo.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(task);
+
+        var act = () => _taskService.GetByIdAsync(5, UserId);
+
+        await act.Should().ThrowAsync<NotFoundException>()
+                        .WithMessage("*5*not found*");
     }
 
     // ─── GetAllAsync ─────────────────────────────────────────────────────────
@@ -122,10 +135,10 @@ public class TaskServiceTests
             Page = 1,
             PageSize = 10,
         };
-        _taskRepo.Setup(r => r.GetAllAsync(It.IsAny<TaskListQuery>(), It.IsAny<CancellationToken>()))
+        _taskRepo.Setup(r => r.GetAllAsync(It.IsAny<TaskListQuery>(), UserId, It.IsAny<CancellationToken>()))
                  .ReturnsAsync(paged);
 
-        var result = await _taskService.GetAllAsync(new TaskListQuery());
+        var result = await _taskService.GetAllAsync(new TaskListQuery(), UserId);
 
         result.Items.Should().HaveCount(2);
         result.TotalCount.Should().Be(2);
@@ -217,6 +230,30 @@ public class TaskServiceTests
                  .ReturnsAsync((TaskItem?)null);
 
         var act = () => _taskService.DeleteAsync(999, UserId);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WrongUser_ThrowsNotFoundException()
+    {
+        var task = CreateTestTask(id: 7, createdByUserId: 999);
+        _taskRepo.Setup(r => r.GetByIdAsync(7, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(task);
+
+        var act = () => _taskService.DeleteAsync(7, UserId);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WrongUser_ThrowsNotFoundException()
+    {
+        var task = CreateTestTask(id: 1, createdByUserId: 999);
+        _taskRepo.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>()))
+                 .ReturnsAsync(task);
+
+        var act = () => _taskService.UpdateAsync(1, new UpdateTaskDto { Title = "New" }, UserId);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }

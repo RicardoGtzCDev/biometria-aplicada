@@ -17,11 +17,12 @@ public interface ITaskRepository
     Task<TaskItem?> GetByIdAsync(int id, CancellationToken ct = default);
 
     /// <summary>
-    /// Gets paginated, filtered tasks.
+    /// Gets paginated, filtered tasks for a specific user.
     /// Soft-deleted tasks (IsDeleted = true) are excluded.
     /// </summary>
     Task<PagedResult<TaskItem>> GetAllAsync(
         TaskListQuery query,
+        int userId,
         CancellationToken ct = default);
 
     /// <summary>Updates an existing task entity.</summary>

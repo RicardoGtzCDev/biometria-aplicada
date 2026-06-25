@@ -30,7 +30,7 @@ public class TasksController : ControllerBase
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll([FromQuery] TaskListQuery query, CancellationToken ct)
     {
-        var result = await _taskService.GetAllAsync(query, ct);
+        var result = await _taskService.GetAllAsync(query, GetUserId(), ct);
         return Ok(result);
     }
 
@@ -40,7 +40,7 @@ public class TasksController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int id, CancellationToken ct)
     {
-        var task = await _taskService.GetByIdAsync(id, ct);
+        var task = await _taskService.GetByIdAsync(id, GetUserId(), ct);
         return Ok(task);
     }
 

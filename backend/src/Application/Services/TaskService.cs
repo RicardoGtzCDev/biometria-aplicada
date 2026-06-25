@@ -49,12 +49,17 @@ public class TaskService
     }
 
     /// <summary>
-    /// Gets a single task by ID. Throws NotFoundException if not found or soft-deleted.
+    /// Gets a single task by ID. Throws NotFoundException if not found,
+    /// soft-deleted, or not owned by the requesting user.
     /// </summary>
-    public async Task<TaskResponseDto> GetByIdAsync(int id, CancellationToken ct = default)
+    public async Task<TaskResponseDto> GetByIdAsync(int id, int userId, CancellationToken ct = default)
     {
         var task = await _taskRepository.GetByIdAsync(id, ct);
         if (task is null)
+        {
+            throw new NotFoundException($"Task with ID {id} was not found.");
+        }
+        if (task.CreatedByUserId != userId)
         {
             throw new NotFoundException($"Task with ID {id} was not found.");
         }
@@ -62,13 +67,15 @@ public class TaskService
     }
 
     /// <summary>
-    /// Gets a paginated, filterable list of tasks. Excludes soft-deleted tasks.
+    /// Gets a paginated, filterable list of tasks created by the specified user.
+    /// Excludes soft-deleted tasks.
     /// </summary>
     public async Task<PagedResult<TaskResponseDto>> GetAllAsync(
         TaskListQuery query,
+        int userId,
         CancellationToken ct = default)
     {
-        var result = await _taskRepository.GetAllAsync(query, ct);
+        var result = await _taskRepository.GetAllAsync(query, userId, ct);
 
         return new PagedResult<TaskResponseDto>
         {
@@ -90,6 +97,10 @@ public class TaskService
     {
         var task = await _taskRepository.GetByIdAsync(id, ct);
         if (task is null)
+        {
+            throw new NotFoundException($"Task with ID {id} was not found.");
+        }
+        if (task.CreatedByUserId != userId)
         {
             throw new NotFoundException($"Task with ID {id} was not found.");
         }
@@ -141,6 +152,10 @@ public class TaskService
     {
         var task = await _taskRepository.GetByIdAsync(id, ct);
         if (task is null)
+        {
+            throw new NotFoundException($"Task with ID {id} was not found.");
+        }
+        if (task.CreatedByUserId != userId)
         {
             throw new NotFoundException($"Task with ID {id} was not found.");
         }
