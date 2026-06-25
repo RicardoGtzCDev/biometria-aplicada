@@ -1,26 +1,36 @@
 import { TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { ReactiveFormsModule } from '@angular/forms';
+import { signal } from '@angular/core';
 import { LoginComponent } from './login.component';
+import { AuthStore } from '../../../core/stores/auth.store';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
-  let httpMock: HttpTestingController;
+
+  const mockAuthStore = {
+    login: jasmine.createSpy('login'),
+    clearError: jasmine.createSpy('clearError'),
+    loading: signal(false),
+    error: signal<string | null>(null),
+    isAuthenticated: signal(false),
+    currentUser: signal(null),
+  };
 
   beforeEach(async () => {
+    mockAuthStore.login.calls.reset();
+    mockAuthStore.clearError.calls.reset();
+
     await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        LoginComponent,
+      imports: [ReactiveFormsModule, LoginComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: mockAuthStore },
       ],
     }).compileComponents();
 
     component = TestBed.createComponent(LoginComponent).componentInstance;
-    httpMock = TestBed.inject(HttpTestingController);
   });
-
-  afterEach(() => httpMock.verify());
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -50,11 +60,18 @@ describe('LoginComponent', () => {
     expect(component.form.valid).toBeTrue();
   });
 
-  it('should call POST /api/auth/login on submit with valid form', () => {
+  it('should call store.login with form values on submit', () => {
     component.form.setValue({ email: 'test@test.com', password: 'password123' });
     component.onSubmit();
+    expect(mockAuthStore.login).toHaveBeenCalledWith({
+      email: 'test@test.com',
+      password: 'password123',
+    });
+  });
 
-    const req = httpMock.expectOne('http://localhost:5000/api/auth/login');
-    expect(req.request.method).toBe('POST');
+  it('should call store.clearError on submit', () => {
+    component.form.setValue({ email: 'test@test.com', password: 'password123' });
+    component.onSubmit();
+    expect(mockAuthStore.clearError).toHaveBeenCalled();
   });
 });

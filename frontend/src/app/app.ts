@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
-import { AuthService } from './core/services/auth.service';
+import { AuthStore } from './core/stores/auth.store';
 
 @Component({
   selector: 'app-root',
@@ -9,8 +9,8 @@ import { AuthService } from './core/services/auth.service';
   template: `
     <nav>
       <a routerLink="/tasks">Tasks</a>
-      @if (auth.isAuthenticated()) {
-        <button (click)="auth.logout()">Logout</button>
+      @if (authStore.isAuthenticated()) {
+        <button (click)="authStore.logout()">Logout</button>
       }
     </nav>
     <router-outlet />
@@ -26,5 +26,5 @@ import { AuthService } from './core/services/auth.service';
   `],
 })
 export class App {
-  auth = inject(AuthService);
+  authStore = inject(AuthStore);
 }

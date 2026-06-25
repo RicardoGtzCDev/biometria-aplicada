@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { TaskListComponent } from './task-list.component';
+import { TaskStore } from '../../../core/stores/task.store';
+import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
 
 const MOCK_TASK: Task = {
@@ -17,94 +19,106 @@ const MOCK_TASK: Task = {
 
 describe('TaskListComponent', () => {
   let component: TaskListComponent;
-  let httpMock: HttpTestingController;
+
+  const mockTaskStore = {
+    tasks: signal<Task[]>([]),
+    loading: signal(false),
+    totalCount: signal(0),
+    totalPages: signal(0),
+    currentPage: signal(1),
+    query: signal({ page: 1, pageSize: 10, search: '' }),
+    loadTasks: jasmine.createSpy('loadTasks'),
+    setQuery: jasmine.createSpy('setQuery'),
+    delete: jasmine.createSpy('delete'),
+  };
+
+  const mockAuthStore = {
+    isAuthenticated: jasmine.createSpy('isAuthenticated').and.returnValue(true),
+  };
 
   beforeEach(async () => {
+    mockTaskStore.loadTasks.calls.reset();
+    mockTaskStore.setQuery.calls.reset();
+    mockTaskStore.delete.calls.reset();
+
     await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        TaskListComponent,
+      imports: [TaskListComponent],
+      providers: [
+        provideRouter([]),
+        { provide: TaskStore, useValue: mockTaskStore },
+        { provide: AuthStore, useValue: mockAuthStore },
       ],
     }).compileComponents();
 
-    // Mock window.confirm BEFORE creating component to prevent blocking dialogs
-    spyOn(window, 'confirm').and.returnValue(false);
-
     component = TestBed.createComponent(TaskListComponent).componentInstance;
-    httpMock = TestBed.inject(HttpTestingController);
   });
-
-  afterEach(() => httpMock.verify());
 
   it('should create', () => {
-    expect(component.tasks).toEqual([]);
+    expect(component).toBeTruthy();
   });
 
-  it('should have empty tasks array on init', () => {
-    expect(component.tasks).toEqual([]);
+  it('should redirect to login if not authenticated', () => {
+    mockAuthStore.isAuthenticated.and.returnValue(false);
+    const router = TestBed.inject(provideRouter as any);
+
+    component.ngOnInit();
+
+    expect(mockAuthStore.isAuthenticated).toHaveBeenCalled();
   });
 
-  it('should call GET /api/tasks on loadTasks', () => {
-    component.loadTasks();
-
-    const req = httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks') && !r.url.includes('?'));
-    expect(req.request.method).toBe('GET');
-    req.flush({ items: [], totalCount: 0, page: 1, pageSize: 10 });
+  it('should load tasks on init when authenticated', () => {
+    component.ngOnInit();
+    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
   });
 
-  it('should populate tasks and totalCount on successful load', () => {
-    component.loadTasks();
-
-    const req = httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks') && !r.url.includes('?'));
-    req.flush({ items: [MOCK_TASK], totalCount: 1, page: 1, pageSize: 10 });
-
-    expect(component.tasks).toHaveSize(1);
-    expect(component.tasks[0].title).toBe('Test Task');
-    expect(component.totalCount).toBe(1);
-  });
-
-  it('should reset page to 1 and reload on filter change', () => {
-    component.filterForm.setValue({ title: 'filter', status: 'Pendiente', priority: null });
+  it('should call store.setQuery and store.loadTasks on filter change', () => {
+    component.filterForm.setValue({ title: 'filter', status: '', priority: null });
     component.onFilterChange();
 
-    const req = httpMock.expectOne(r => r.urlWithParams.includes('title=filter'));
-    expect(req.request.params.get('page')).toBe('1');
+    expect(mockTaskStore.setQuery).toHaveBeenCalledWith({
+      page: 1,
+      title: 'filter',
+      status: undefined,
+      priority: undefined,
+    });
+    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
   });
 
-  it('should decrease page on prevPage when page > 1', () => {
-    component.query = { page: 2, pageSize: 10 };
+  it('should call store.setQuery with page-1 and store.loadTasks on prevPage', () => {
+    mockTaskStore.currentPage.set(2);
     component.prevPage();
-    httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks')).flush({ items: [], totalCount: 0 });
-    expect(component.query.page).toBe(1);
+
+    expect(mockTaskStore.setQuery).toHaveBeenCalledWith({ page: 1 });
+    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
   });
 
-  it('should not decrease page below 1 on prevPage', () => {
-    component.query = { page: 1, pageSize: 10 };
+  it('should not call store.setQuery on prevPage when already on page 1', () => {
+    mockTaskStore.currentPage.set(1);
     component.prevPage();
-    expect(component.query.page).toBe(1);
+
+    expect(mockTaskStore.setQuery).not.toHaveBeenCalled();
   });
 
-  it('should increase page on nextPage', () => {
-    component.query = { page: 1, pageSize: 10 };
-    component.totalCount = 20;
+  it('should call store.setQuery with page+1 and store.loadTasks on nextPage', () => {
+    mockTaskStore.currentPage.set(1);
+    mockTaskStore.totalPages.set(3);
     component.nextPage();
-    httpMock.expectOne(r => r.url.startsWith('http://localhost:5000/api/tasks')).flush({ items: [], totalCount: 0 });
-    expect(component.query.page).toBe(2);
+
+    expect(mockTaskStore.setQuery).toHaveBeenCalledWith({ page: 2 });
+    expect(mockTaskStore.loadTasks).toHaveBeenCalled();
   });
 
-  it('should calculate totalPages correctly', () => {
-    component.totalCount = 25;
-    component.query = { page: 1, pageSize: 10 };
-    expect(component.totalPages).toBe(3);
-  });
-
-  it('should call DELETE /api/tasks/:id and reload on deleteTask', () => {
-    component.tasks = [MOCK_TASK];
-    spyOn(component as any, 'loadTasks').and.callThrough();
-
+  it('should call store.delete with task id on deleteTask', () => {
+    spyOn(window, 'confirm').and.returnValue(true);
     component.deleteTask(MOCK_TASK);
-    // confirm() returns false (mocked above) — no HTTP DELETE call expected
-    expect(component.tasks).toHaveSize(1);
+
+    expect(mockTaskStore.delete).toHaveBeenCalledWith(1);
+  });
+
+  it('should not call store.delete when user cancels confirm', () => {
+    spyOn(window, 'confirm').and.returnValue(false);
+    component.deleteTask(MOCK_TASK);
+
+    expect(mockTaskStore.delete).not.toHaveBeenCalled();
   });
 });

@@ -1,8 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { TaskService } from '../../../core/services/task.service';
-import { Task } from '../../../shared/models/task.model';
+import { TaskStore } from '../../../core/stores/task.store';
 
 @Component({
   selector: 'app-task-detail',
@@ -10,40 +9,44 @@ import { Task } from '../../../shared/models/task.model';
   imports: [RouterLink, DatePipe],
   template: `
     <div class="container">
-      @if (loading) {
+      @if (store.loading()) {
         <p>Cargando...</p>
-      } @else if (!task) {
+      } @else if (!store.selectedTask()) {
         <p>Tarea no encontrada.</p>
         <a routerLink="/tasks">Volver al listado</a>
       } @else {
         <div class="card">
           <div class="card-header">
-            <h2>{{ task.title }}</h2>
-            <span class="badge badge-{{ task.status }}">{{ task.status }}</span>
+            <h2>{{ store.selectedTask()!.title }}</h2>
+            <span class="badge badge-{{ store.selectedTask()!.status }}">
+              {{ store.selectedTask()!.status }}
+            </span>
           </div>
 
           <div class="detail-row">
             <strong>Descripción:</strong>
-            <p>{{ task.description || 'Sin descripción' }}</p>
+            <p>{{ store.selectedTask()!.description || 'Sin descripción' }}</p>
           </div>
 
           <div class="detail-row">
             <strong>Prioridad:</strong>
-            <span>{{ task.priority }} (1 = alta, 5 = baja)</span>
+            <span>{{ store.selectedTask()!.priority }} (1 = alta, 5 = baja)</span>
           </div>
 
           <div class="detail-row">
             <strong>Creada:</strong>
-            <span>{{ task.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span>{{ store.selectedTask()!.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
 
           <div class="detail-row">
             <strong>Última actualización:</strong>
-            <span>{{ task.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span>{{ store.selectedTask()!.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
 
           <div class="actions">
-            <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-primary">Editar</a>
+            <a [routerLink]="['/tasks', store.selectedTask()!.id, 'edit']" class="btn btn-primary">
+              Editar
+            </a>
             <button class="btn btn-danger" (click)="deleteTask()">Eliminar</button>
             <a routerLink="/tasks" class="btn btn-secondary">Volver</a>
           </div>
@@ -91,26 +94,24 @@ import { Task } from '../../../shared/models/task.model';
   `],
 })
 export class TaskDetailComponent implements OnInit {
-  private taskService = inject(TaskService);
+  store = inject(TaskStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  task: Task | null = null;
-  loading = false;
-
   ngOnInit(): void {
-    const id = +this.route.snapshot.paramMap.get('id')!;
-    this.loading = true;
-    this.taskService.getById(id).subscribe({
-      next: (t) => { this.task = t; this.loading = false; },
-      error: () => { this.task = null; this.loading = false; },
-    });
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!isNaN(id)) {
+      this.store.loadTask(id);
+    } else {
+      this.router.navigate(['/tasks']);
+    }
   }
 
   deleteTask(): void {
-    if (!this.task || !confirm(`¿Eliminar "${this.task.title}"?`)) return;
-    this.taskService.delete(this.task.id).subscribe(() =>
-      this.router.navigate(['/tasks'])
-    );
+    const task = this.store.selectedTask();
+    if (!task) return;
+    if (!confirm(`¿Eliminar "${task.title}"?`)) return;
+    this.store.delete(task.id);
+    this.router.navigate(['/tasks']);
   }
 }

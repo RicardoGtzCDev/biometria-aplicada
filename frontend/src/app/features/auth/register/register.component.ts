@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
+import { RouterLink } from '@angular/router';
+import { AuthStore } from '../../../core/stores/auth.store';
 
-const OWASP_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,128}$/;
+const OWASP_PASSWORD =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,128}$/;
 
 @Component({
   selector: 'app-register',
@@ -13,8 +14,8 @@ const OWASP_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]
     <div class="auth-container">
       <h2>Crear cuenta</h2>
 
-      @if (errorMessage) {
-        <div class="alert alert-error">{{ errorMessage }}</div>
+      @if (store.error()) {
+        <div class="alert alert-error">{{ store.error() }}</div>
       }
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
@@ -50,8 +51,8 @@ const OWASP_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]
           }
         </div>
 
-        <button type="submit" [disabled]="form.invalid || loading">
-          {{ loading ? 'Creando cuenta...' : 'Crear cuenta' }}
+        <button type="submit" [disabled]="form.invalid || store.loading()">
+          {{ store.loading() ? 'Creando cuenta...' : 'Crear cuenta' }}
         </button>
       </form>
 
@@ -105,25 +106,20 @@ const OWASP_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]
 })
 export class RegisterComponent {
   private fb = inject(FormBuilder);
-  private auth = inject(AuthService);
-  private router = inject(Router);
+  store = inject(AuthStore);
 
   form = this.fb.group(
     {
       email: ['', [Validators.required, Validators.email]],
-      password: [
-        '',
-        [Validators.required, Validators.pattern(OWASP_PASSWORD)],
-      ],
+      password: ['', [Validators.required, Validators.pattern(OWASP_PASSWORD)]],
       confirmPassword: ['', Validators.required],
     },
     { validators: this.passwordMatchValidator }
   );
 
-  loading = false;
-  errorMessage = '';
-
-  private passwordMatchValidator(group: import('@angular/forms').AbstractControl) {
+  private passwordMatchValidator(
+    group: import('@angular/forms').AbstractControl
+  ) {
     const pass = group.get('password')?.value;
     const confirm = group.get('confirmPassword')?.value;
     return pass === confirm ? null : { mismatch: true };
@@ -131,24 +127,10 @@ export class RegisterComponent {
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.loading = true;
-    this.errorMessage = '';
-
-    this.auth
-      .register({
-        email: this.form.value.email!,
-        password: this.form.value.password!,
-      })
-      .subscribe({
-        next: () => {
-          this.loading = false;
-          this.router.navigate(['/auth/login']);
-        },
-        error: (err) => {
-          this.loading = false;
-          this.errorMessage =
-            err?.error?.error ?? 'No se pudo crear la cuenta. Intenta de nuevo.';
-        },
-      });
+    this.store.clearError();
+    this.store.register({
+      email: this.form.value.email!,
+      password: this.form.value.password!,
+    });
   }
 }

@@ -2,8 +2,9 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { TaskService } from '../../../core/services/task.service';
-import { Task, TaskListQuery, TaskState } from '../../../shared/models/task.model';
+import { TaskStore } from '../../../core/stores/task.store';
+import { AuthStore } from '../../../core/stores/auth.store';
+import { Task } from '../../../shared/models/task.model';
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [
   { label: 'Todos', value: '' },
@@ -46,9 +47,9 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
         </select>
       </form>
 
-      @if (loading) {
+      @if (store.loading()) {
         <p>Cargando...</p>
-      } @else if (tasks.length === 0) {
+      } @else if (store.tasks().length === 0) {
         <p class="empty">No hay tareas para mostrar.</p>
       } @else {
         <table class="task-table">
@@ -62,7 +63,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
             </tr>
           </thead>
           <tbody>
-            @for (task of tasks; track task.id) {
+            @for (task of store.tasks(); track task.id) {
               <tr>
                 <td>
                   <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
@@ -81,9 +82,9 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
 
         <!-- Pagination -->
         <div class="pagination">
-          <button (click)="prevPage()" [disabled]="query.page <= 1">Anterior</button>
-          <span>Página {{ query.page }} de {{ totalPages || 1 }}</span>
-          <button (click)="nextPage()" [disabled]="query.page >= totalPages">Siguiente</button>
+          <button (click)="prevPage()" [disabled]="store.currentPage() <= 1">Anterior</button>
+          <span>Página {{ store.currentPage() }} de {{ store.totalPages() || 1 }}</span>
+          <button (click)="nextPage()" [disabled]="store.currentPage() >= store.totalPages()">Siguiente</button>
         </div>
       }
     </div>
@@ -111,19 +112,12 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
   `],
 })
 export class TaskListComponent implements OnInit {
-  private taskService = inject(TaskService);
+  store = inject(TaskStore);
+  private authStore = inject(AuthStore);
+  private router = inject(Router);
   private fb = inject(FormBuilder);
 
-  tasks: Task[] = [];
-  totalCount = 0;
-  loading = false;
   statusOptions = STATUS_OPTIONS;
-
-  query: TaskListQuery = { page: 1, pageSize: 10 };
-
-  get totalPages(): number {
-    return Math.ceil(this.totalCount / this.query.pageSize);
-  }
 
   filterForm = this.fb.group({
     title: [''],
@@ -132,48 +126,41 @@ export class TaskListComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadTasks();
-  }
-
-  loadTasks(): void {
-    this.loading = true;
-    this.taskService.getAll(this.query).subscribe({
-      next: (res) => {
-        this.tasks = res.items;
-        this.totalCount = res.totalCount;
-        this.loading = false;
-      },
-      error: () => (this.loading = false),
-    });
+    if (!this.authStore.isAuthenticated()) {
+      this.router.navigate(['/auth/login']);
+      return;
+    }
+    this.store.loadTasks(this.store.query());
   }
 
   onFilterChange(): void {
-    this.query = {
-      ...this.query,
+    const val = this.filterForm.value;
+    this.store.setQuery({
       page: 1,
-      title: this.filterForm.value.title || undefined,
-      status: this.filterForm.value.status || undefined,
-      priority: this.filterForm.value.priority ?? undefined,
-    };
-    this.loadTasks();
+      title: val.title || undefined,
+      status: val.status || undefined,
+      priority: val.priority ?? undefined,
+    });
+    this.store.loadTasks(this.store.query());
   }
 
   prevPage(): void {
-    if (this.query.page > 1) {
-      this.query = { ...this.query, page: this.query.page - 1 };
-      this.loadTasks();
+    const current = this.store.currentPage();
+    if (current > 1) {
+      this.store.setQuery({ page: current - 1 });
     }
   }
 
   nextPage(): void {
-    if (this.query.page < this.totalPages) {
-      this.query = { ...this.query, page: this.query.page + 1 };
-      this.loadTasks();
+    const current = this.store.currentPage();
+    const total = this.store.totalPages();
+    if (current < total) {
+      this.store.setQuery({ page: current + 1 });
     }
   }
 
   deleteTask(task: Task): void {
     if (!confirm(`¿Eliminar "${task.title}"?`)) return;
-    this.taskService.delete(task.id).subscribe(() => this.loadTasks());
+    this.store.delete(task.id);
   }
 }

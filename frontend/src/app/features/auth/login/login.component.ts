@@ -1,7 +1,7 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
+import { RouterLink } from '@angular/router';
+import { AuthStore } from '../../../core/stores/auth.store';
 
 @Component({
   selector: 'app-login',
@@ -11,8 +11,8 @@ import { AuthService } from '../../../core/services/auth.service';
     <div class="auth-container">
       <h2>Iniciar sesión</h2>
 
-      @if (errorMessage) {
-        <div class="alert alert-error">{{ errorMessage }}</div>
+      @if (store.error()) {
+        <div class="alert alert-error">{{ store.error() }}</div>
       }
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
@@ -32,8 +32,8 @@ import { AuthService } from '../../../core/services/auth.service';
           }
         </div>
 
-        <button type="submit" [disabled]="form.invalid || loading">
-          {{ loading ? 'Ingresando...' : 'Iniciar sesión' }}
+        <button type="submit" [disabled]="form.invalid || store.loading()">
+          {{ store.loading() ? 'Ingresando...' : 'Iniciar sesión' }}
         </button>
       </form>
 
@@ -85,36 +85,20 @@ import { AuthService } from '../../../core/services/auth.service';
     p { text-align: center; margin-top: 1rem; font-size: 0.9rem; }
   `],
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
   private fb = inject(FormBuilder);
-  private auth = inject(AuthService);
-  private router = inject(Router);
+  store = inject(AuthStore);
 
   form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
 
-  loading = false;
-  errorMessage = '';
-
-  ngOnInit(): void {
-    if (this.auth.isAuthenticated()) {
-      this.router.navigate(['/tasks']);
-    }
-  }
-
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.loading = true;
-    this.errorMessage = '';
-
-    this.auth.login(this.form.value as { email: string; password: string }).subscribe({
-      next: () => this.router.navigate(['/tasks']),
-      error: (err) => {
-        this.loading = false;
-        this.errorMessage = err?.error?.error ?? 'Credenciales inválidas.';
-      },
-    });
+    this.store.clearError();
+    this.store.login(
+      this.form.value as { email: string; password: string }
+    );
   }
 }

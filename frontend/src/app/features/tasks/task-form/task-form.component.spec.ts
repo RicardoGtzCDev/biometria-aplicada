@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, Router } from '@angular/router';
+import { signal } from '@angular/core';
 import { TaskFormComponent } from './task-form.component';
+import { TaskStore } from '../../../core/stores/task.store';
 import { Task } from '../../../shared/models/task.model';
 
 const MOCK_TASK: Task = {
@@ -17,91 +18,136 @@ const MOCK_TASK: Task = {
 
 describe('TaskFormComponent', () => {
   let component: TaskFormComponent;
-  let httpMock: HttpTestingController;
+  let router: jasmine.SpyObj<Router>;
+
+  const mockTaskStore = {
+    selectedTask: signal<Task | null>(null),
+    create: jasmine.createSpy('create'),
+    update: jasmine.createSpy('update'),
+  };
+
+  function createComponent(isEdit = false): TaskFormComponent {
+    router = jasmine.createSpyObj('Router', ['navigate']);
+
+    const fixture = TestBed.configureTestingModule({
+      imports: [TaskFormComponent],
+      providers: [
+        provideRouter([]),
+        { provide: TaskStore, useValue: mockTaskStore },
+        { provide: Router, useValue: router },
+      ],
+    }).createComponent(TaskFormComponent);
+
+    if (isEdit) {
+      mockTaskStore.selectedTask.set(MOCK_TASK);
+    }
+
+    return fixture.componentInstance;
+  }
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        TaskFormComponent,
-      ],
-    }).compileComponents();
-
-    component = TestBed.createComponent(TaskFormComponent).componentInstance;
-    httpMock = TestBed.inject(HttpTestingController);
+    mockTaskStore.create.calls.reset();
+    mockTaskStore.update.calls.reset();
+    mockTaskStore.selectedTask.set(null);
   });
-
-  afterEach(() => httpMock.verify());
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    const comp = createComponent(false);
+    expect(comp).toBeTruthy();
   });
 
-  it('should start in create mode', () => {
-    expect(component.isEdit).toBeFalse();
+  it('should start in create mode (isEdit input defaults to false)', () => {
+    const comp = createComponent(false);
+    expect(comp.isEdit()).toBeFalse();
   });
 
   it('should have invalid form when title is empty', () => {
-    component.form.markAllAsTouched();
-    expect(component.form.invalid).toBeTrue();
-    expect(component.form.get('title')?.invalid).toBeTrue();
+    const comp = createComponent(false);
+    comp.form.markAllAsTouched();
+    expect(comp.form.invalid).toBeTrue();
+    expect(comp.form.get('title')?.invalid).toBeTrue();
   });
 
   it('should have invalid form when title exceeds 200 characters', () => {
-    component.form.setValue({
+    const comp = createComponent(false);
+    comp.form.setValue({
       title: 'a'.repeat(201),
       description: '',
       priority: 3,
       status: 'Pendiente',
     });
-    component.form.markAllAsTouched();
-    expect(component.form.get('title')?.errors?.['maxlength']).toBeTruthy();
+    comp.form.markAllAsTouched();
+    expect(comp.form.get('title')?.errors?.['maxlength']).toBeTruthy();
   });
 
   it('should have valid form with required fields filled', () => {
-    component.form.setValue({
+    const comp = createComponent(false);
+    comp.form.setValue({
       title: 'Valid title',
       description: '',
       priority: 3,
       status: 'Pendiente',
     });
-    expect(component.form.valid).toBeTrue();
+    expect(comp.form.valid).toBeTrue();
   });
 
   it('should have invalid form when priority is out of range', () => {
-    component.form.setValue({
+    const comp = createComponent(false);
+    comp.form.setValue({
       title: 'Valid title',
       description: '',
       priority: 0,
       status: 'Pendiente',
     });
-    component.form.markAllAsTouched();
-    expect(component.form.get('priority')?.invalid).toBeTrue();
+    comp.form.markAllAsTouched();
+    expect(comp.form.get('priority')?.invalid).toBeTrue();
   });
 
-  it('should call POST /api/tasks on submit in create mode', () => {
-    component.form.setValue({
+  it('should have 3 status options', () => {
+    const comp = createComponent(false);
+    expect(comp.statusOptions).toHaveSize(3);
+    expect(comp.statusOptions.map((o) => o.value)).toContain('Pendiente');
+    expect(comp.statusOptions.map((o) => o.value)).toContain('EnProgreso');
+    expect(comp.statusOptions.map((o) => o.value)).toContain('Completada');
+  });
+
+  it('should call store.create with form values on submit in create mode', () => {
+    const comp = createComponent(false);
+    comp.form.setValue({
       title: 'New Task',
       description: 'Description',
       priority: 3,
       status: 'Pendiente',
     });
-    component.onSubmit();
+    comp.onSubmit();
 
-    const req = httpMock.expectOne('http://localhost:5000/api/tasks');
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({
+    expect(mockTaskStore.create).toHaveBeenCalledWith({
       title: 'New Task',
       description: 'Description',
       priority: 3,
     });
+    expect(router.navigate).toHaveBeenCalledWith(['/tasks']);
   });
 
-  it('should have 3 status options', () => {
-    expect(component.statusOptions).toHaveSize(3);
-    expect(component.statusOptions.map(o => o.value)).toContain('Pendiente');
-    expect(component.statusOptions.map(o => o.value)).toContain('EnProgreso');
-    expect(component.statusOptions.map(o => o.value)).toContain('Completada');
+  it('should call store.update with id and form values on submit in edit mode', async () => {
+    const comp = createComponent(true);
+    comp.form.patchValue({
+      title: 'Updated Task',
+      description: 'Updated desc',
+      priority: 1,
+      status: 'Completada',
+    });
+
+    comp.onSubmit();
+
+    expect(mockTaskStore.update).toHaveBeenCalledWith({
+      id: 1,
+      dto: {
+        title: 'Updated Task',
+        description: 'Updated desc',
+        priority: 1,
+        status: 'Completada',
+      },
+    });
   });
 });

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter, Router, ActivatedRoute } from '@angular/router';
+import { signal } from '@angular/core';
 import { TaskDetailComponent } from './task-detail.component';
+import { TaskStore } from '../../../core/stores/task.store';
 import { Task } from '../../../shared/models/task.model';
-import { ActivatedRoute } from '@angular/router';
 
 const MOCK_TASK: Task = {
   id: 1,
@@ -18,16 +18,29 @@ const MOCK_TASK: Task = {
 
 describe('TaskDetailComponent', () => {
   let component: TaskDetailComponent;
-  let httpMock: HttpTestingController;
+  let router: jasmine.SpyObj<Router>;
+
+  const mockTaskStore = {
+    selectedTask: signal<Task | null>(null),
+    loading: signal(false),
+    loadTask: jasmine.createSpy('loadTask'),
+    delete: jasmine.createSpy('delete'),
+  };
 
   beforeEach(async () => {
+    mockTaskStore.loadTask.calls.reset();
+    mockTaskStore.delete.calls.reset();
+    mockTaskStore.selectedTask.set(null);
+    mockTaskStore.loading.set(false);
+
+    router = jasmine.createSpyObj('Router', ['navigate']);
+
     await TestBed.configureTestingModule({
-      imports: [
-        HttpClientTestingModule,
-        RouterTestingModule,
-        TaskDetailComponent,
-      ],
+      imports: [TaskDetailComponent],
       providers: [
+        provideRouter([]),
+        { provide: TaskStore, useValue: mockTaskStore },
+        { provide: Router, useValue: router },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => '1' } } },
@@ -36,36 +49,34 @@ describe('TaskDetailComponent', () => {
     }).compileComponents();
 
     component = TestBed.createComponent(TaskDetailComponent).componentInstance;
-    httpMock = TestBed.inject(HttpTestingController);
   });
-
-  afterEach(() => httpMock.verify());
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should have task as null on init', () => {
-    expect(component.task).toBeNull();
+  it('should call store.loadTask with id from route on init', () => {
+    component.ngOnInit();
+    expect(mockTaskStore.loadTask).toHaveBeenCalledWith(1);
   });
 
-  it('should call GET /api/tasks/:id and populate task on init', () => {
-    component.ngOnInit();
+  it('should navigate to /tasks after delete when confirmed', () => {
+    mockTaskStore.selectedTask.set(MOCK_TASK);
+    spyOn(window, 'confirm').and.returnValue(true);
 
-    const req = httpMock.expectOne('http://localhost:5000/api/tasks/1');
-    expect(req.request.method).toBe('GET');
-    req.flush(MOCK_TASK);
+    component.deleteTask();
 
-    expect(component.task).toBeTruthy();
-    expect(component.task?.title).toBe('Detail Task');
+    expect(mockTaskStore.delete).toHaveBeenCalledWith(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/tasks']);
   });
 
-  it('should set task to null on load error', () => {
-    component.ngOnInit();
+  it('should not call store.delete when user cancels confirm', () => {
+    mockTaskStore.selectedTask.set(MOCK_TASK);
+    spyOn(window, 'confirm').and.returnValue(false);
 
-    const req = httpMock.expectOne('http://localhost:5000/api/tasks/1');
-    req.flush('Not found', { status: 404, statusText: 'Not Found' });
+    component.deleteTask();
 
-    expect(component.task).toBeNull();
+    expect(mockTaskStore.delete).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

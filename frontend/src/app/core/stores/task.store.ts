@@ -1,0 +1,167 @@
+import { computed, inject } from '@angular/core';
+import {
+  signalStore,
+  withState,
+  withMethods,
+  patchState,
+} from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { distinctUntilChanged } from 'rxjs';
+import { isEqual } from 'lodash-es';
+import { pipe, switchMap, tap } from 'rxjs';
+import { TaskService } from '../services/task.service';
+import {
+  CreateTaskRequest,
+  Task,
+  TaskListQuery,
+  UpdateTaskRequest,
+} from '../../shared/models/task.model';
+
+type TaskState = {
+  tasks: Task[];
+  selectedTask: Task | null;
+  loading: boolean;
+  totalCount: number;
+  query: TaskListQuery;
+};
+
+const initialState: TaskState = {
+  tasks: [],
+  selectedTask: null,
+  loading: false,
+  totalCount: 0,
+  query: { page: 1, pageSize: 10 },
+};
+
+export const TaskStore = signalStore(
+  { providedIn: 'root' },
+  withState(initialState),
+  withMethods((store) => {
+    const taskService = inject(TaskService);
+
+    return {
+      // Selectors
+      tasks: store.tasks,
+      selectedTask: store.selectedTask,
+      loading: store.loading,
+      totalCount: store.totalCount,
+      query: store.query,
+
+      // Computed selectors
+      totalPages: computed(() => {
+        const total = store.totalCount();
+        const pageSize = store.query().pageSize;
+        return Math.ceil(total / (pageSize || 10));
+      }),
+      currentPage: computed(() => store.query().page),
+
+      loadTasks: rxMethod<TaskListQuery>(
+        pipe(
+          distinctUntilChanged((a, b) => isEqual(a, b)),
+          switchMap((q) => {
+            patchState(store, { loading: true });
+            return taskService.getAll(q).pipe(
+              tap({
+                next: (res) =>
+                  patchState(store, {
+                    tasks: res.items,
+                    totalCount: res.totalCount,
+                    loading: false,
+                  }),
+                error: () =>
+                  patchState(store, { tasks: [], loading: false }),
+              })
+            );
+          })
+        )
+      ),
+
+      loadTask: rxMethod<number>(
+        pipe(
+          switchMap((id) => {
+            patchState(store, { loading: true });
+            return taskService.getById(id).pipe(
+              tap({
+                next: (task) =>
+                  patchState(store, { selectedTask: task, loading: false }),
+                error: () =>
+                  patchState(store, { selectedTask: null, loading: false }),
+              })
+            );
+          })
+        )
+      ),
+
+      create: rxMethod<CreateTaskRequest>(
+        pipe(
+          switchMap((dto) =>
+            taskService.create(dto).pipe(
+              tap({
+                next: (task) =>
+                  patchState(store, {
+                    tasks: [task, ...store.tasks()],
+                    totalCount: store.totalCount() + 1,
+                  }),
+                error: () => {},
+              })
+            )
+          )
+        )
+      ),
+
+      update: rxMethod<{ id: number; dto: UpdateTaskRequest }>(
+        pipe(
+          switchMap(({ id, dto }) =>
+            taskService.update(id, dto).pipe(
+              tap({
+                next: (updated) => {
+                  const selected = store.selectedTask();
+                  const newSelected =
+                    selected !== null && selected.id === id
+                      ? updated
+                      : selected;
+                  patchState(store, {
+                    tasks: store.tasks().map((t) =>
+                      t.id === id ? updated : t
+                    ),
+                    selectedTask: newSelected,
+                  });
+                },
+                error: () => {},
+              })
+            )
+          )
+        )
+      ),
+
+      delete: rxMethod<number>(
+        pipe(
+          switchMap((id) =>
+            taskService.delete(id).pipe(
+              tap({
+                next: () =>
+                  patchState(store, {
+                    tasks: store.tasks().filter((t) => t.id !== id),
+                    totalCount: store.totalCount() - 1,
+                  }),
+                error: () => {},
+              })
+            )
+          )
+        )
+      ),
+
+      setQuery(query: Partial<TaskListQuery>): void {
+        patchState(store, { query: { ...store.query(), ...query } });
+      },
+
+      clearSelected(): void {
+        patchState(store, { selectedTask: null });
+      },
+
+      reload(): void {
+        TaskStore.loadTasks(store.query());
+      },
+    };
+  })
+);
