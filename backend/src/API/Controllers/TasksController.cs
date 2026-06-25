@@ -59,8 +59,8 @@ public class TasksController : ControllerBase
         return Created($"/api/tasks/{task.Id}", task);
     }
 
-    /// <summary>Update an existing task.</summary>
-    [HttpPut("{id:int}")]
+    /// <summary>Partial update of an existing task — only provided fields are updated.</summary>
+    [HttpPatch("{id:int}")]
     [ProducesResponseType(typeof(TaskResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

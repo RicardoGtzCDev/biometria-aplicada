@@ -192,7 +192,7 @@ openspec/                 # SDD artifacts
 | GET | /api/tasks | Yes | List tasks (paginated) |
 | GET | /api/tasks/:id | Yes | Get task |
 | POST | /api/tasks | Yes | Create task |
-| PUT | /api/tasks/:id | Yes | Update task |
+| PATCH | /api/tasks/:id | Yes | Partial update (only provided fields) |
 | DELETE | /api/tasks/:id | Yes | Soft-delete task |
 
 ### Query Parameters (GET /api/tasks)

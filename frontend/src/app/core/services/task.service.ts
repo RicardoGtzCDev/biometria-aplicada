@@ -33,7 +33,7 @@ export class TaskService {
   }
 
   update(id: number, dto: UpdateTaskRequest): Observable<Task> {
-    return this.http.put<Task>(`${environment.apiUrl}/tasks/${id}`, dto);
+    return this.http.patch<Task>(`${environment.apiUrl}/tasks/${id}`, dto);
   }
 
   delete(id: number): Observable<void> {
