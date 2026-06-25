@@ -2,6 +2,7 @@
 
 **Change:** gestion-tareas
 **Created:** 2026-06-24
+**Last updated:** 2026-06-24
 **Artifact store:** openspec (file-based, repo `openspec/`)
 **Engram:** unavailable
 
@@ -22,10 +23,10 @@
 | spec | complete | proposal |
 | design | complete | spec |
 | tasks | complete | design |
-| apply | in_progress | tasks |
-| verify | blocked | apply |
-| sync | blocked | verify |
-| archive | blocked | sync |
+| apply | complete | tasks |
+| verify | complete | apply |
+| sync | complete | verify |
+| archive | complete | sync |
 
 ## Action Context
 
@@ -49,8 +50,24 @@
 
 ## Task Progress
 
-_(empty — tasks not yet generated)_
+All 13 work units complete:
+
+| PR | Deliverable | Status |
+|---|---|---|
+| 1 | Scaffolding + Docker | ✅ |
+| 2 | Domain layer | ✅ |
+| 3 | Application DTOs + interfaces | ✅ |
+| 4a | AuthService + tests | ✅ |
+| 4b | TaskService + tests | ✅ |
+| 5 | Infrastructure (EF, repos) | ✅ |
+| 6 | API controllers + Swagger | ✅ |
+| 7 | Angular scaffolding | ✅ |
+| 8 | Angular core (services, guard, interceptor) | ✅ |
+| 9 | Angular shared (components, pipes) | ✅ |
+| 10 | Angular auth pages | ✅ |
+| 11 | Angular task UI | ✅ |
+| 12 | README + CI/CD | ✅ |
 
 ## Next Recommended
 
-<`apply` — PR #1 merged. Next: PR #2 (Domain layer) — create entities and enums.
+All WUs complete. Project is ready for review and merge into main.

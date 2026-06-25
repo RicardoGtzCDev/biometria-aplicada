@@ -25,7 +25,7 @@ public class TaskStateChangeConfiguration : IEntityTypeConfiguration<TaskStateCh
 
         // Relationships
         builder.HasOne(sc => sc.Task)
-               .WithMany()
+               .WithMany(t => t.StateChanges)
                .HasForeignKey(sc => sc.TaskId)
                .OnDelete(DeleteBehavior.Cascade);
 

@@ -137,11 +137,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-// ─── Auto-migrate on startup (dev/Docker only) ─────────────────────────────
-using (var scope = app.Services.CreateScope())
+// ─── Auto-migrate + seed on startup (dev/Docker only) ─────────────────────
+if (app.Environment.IsDevelopment())
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<TaskManagerDbContext>();
-    db.Database.Migrate();
+    await db.Database.MigrateAsync();
+    await DatabaseSeeder.SeedAsync(db);
 }
 
 app.Run();

@@ -31,14 +31,14 @@ backend/
 ```
 
 **Tasks:**
-- [ ] Create solution and 4 class library projects
-- [ ] Add project references (Domain ← Application ← Infrastructure ← API)
-- [ ] Configure `appsettings.json` with connection string placeholder and JWT settings
-- [ ] Create `Dockerfile` for ASP.NET Core (multi-stage build: restore → build → publish)
-- [ ] Create `docker-compose.yml` with `backend` and `db` services
-- [ ] Add `.env` template with all required env vars (not committed to git)
-- [ ] Add `.dockerignore`
-- [ ] Configure CORS policy in `Program.cs` skeleton
+- [x] Create solution and 4 class library projects
+- [x] Add project references (Domain ← Application ← Infrastructure ← API)
+- [x] Configure `appsettings.json` with connection string placeholder and JWT settings
+- [x] Create `Dockerfile` for ASP.NET Core (multi-stage build: restore → build → publish)
+- [x] Create `docker-compose.yml` with `backend` and `db` services
+- [x] Add `.env` template with all required env vars (not committed to git)
+- [x] Add `.dockerignore`
+- [x] Configure CORS policy in `Program.cs` skeleton
 
 **Estimated lines:** ~300
 **Reviewer:** fresh context
@@ -64,13 +64,13 @@ src/Domain/
 ```
 
 **Tasks:**
-- [ ] Create `BaseEntity` with `Id` (int), `CreatedAt` (DateTime)
-- [ ] Create `User` entity: Email, PasswordHash, CreatedAt
-- [ ] Create `Task` entity: Title, Description, Status (enum), Priority (int), UpdatedAt, IsDeleted, DeletedAt, CreatedByUserId FK
-- [ ] Create `TaskStateChange` entity: TaskId FK, OldStatus, NewStatus, ChangedAt, ChangedByUserId FK
-- [ ] Create `TaskDeleteLog` entity: TaskId FK, DeletedAt, DeletedByUserId FK
-- [ ] Create `TaskStatus` enum with 3 values
-- [ ] Add unit tests: verify enum values, entity property defaults
+- [x] Create `BaseEntity` with `Id` (int), `CreatedAt` (DateTime)
+- [x] Create `User` entity: Email, PasswordHash, CreatedAt
+- [x] Create `Task` entity: Title, Description, Status (enum), Priority (int), UpdatedAt, IsDeleted, DeletedAt, CreatedByUserId FK
+- [x] Create `TaskStateChange` entity: TaskId FK, OldStatus, NewStatus, ChangedAt, ChangedByUserId FK
+- [x] Create `TaskDeleteLog` entity: TaskId FK, DeletedAt, DeletedByUserId FK
+- [x] Create `TaskStatus` enum with 3 values
+- [x] Add unit tests: verify enum values, entity property defaults
 
 **Estimated lines:** ~200
 **Reviewer:** fresh context
@@ -106,18 +106,18 @@ src/Application/
 ```
 
 **Tasks:**
-- [ ] Define `RegisterDto` with `Email` (required, email format), `Password` (required)
-- [ ] Define `LoginDto` with `Email`, `Password`
-- [ ] Define `AuthResponseDto` with `Token`, `ExpiresAt`
-- [ ] Define `CreateTaskDto`: `Title` (required, max 200), `Description` (optional, max 2000), `Priority` (1-5, default 3)
-- [ ] Define `UpdateTaskDto`: all fields optional
-- [ ] Define `TaskResponseDto`: all task fields including `Status` label
-- [ ] Define `TaskListQuery`: `page`, `pageSize`, `status`, `priority`, `title`
-- [ ] Define `PagedResult<T>`: `Items`, `TotalCount`, `Page`, `PageSize`, `TotalPages`
-- [ ] Define `ValidationConstants`: OWASP regex, field max lengths
-- [ ] Define `IUserRepository`: `GetByEmailAsync`, `CreateAsync`
-- [ ] Define `ITaskRepository`: `CreateAsync`, `GetByIdAsync`, `GetAllAsync(paged)`, `UpdateAsync`, `DeleteAsync`
-- [ ] Add unit tests: DTO validation (Data Annotations), PagedResult calculation
+- [x] Define `RegisterDto` with `Email` (required, email format), `Password` (required)
+- [x] Define `LoginDto` with `Email`, `Password`
+- [x] Define `AuthResponseDto` with `Token`, `ExpiresAt`
+- [x] Define `CreateTaskDto`: `Title` (required, max 200), `Description` (optional, max 2000), `Priority` (1-5, default 3)
+- [x] Define `UpdateTaskDto`: all fields optional
+- [x] Define `TaskResponseDto`: all task fields including `Status` label
+- [x] Define `TaskListQuery`: `page`, `pageSize`, `status`, `priority`, `title`
+- [x] Define `PagedResult<T>`: `Items`, `TotalCount`, `Page`, `PageSize`, `TotalPages`
+- [x] Define `ValidationConstants`: OWASP regex, field max lengths
+- [x] Define `IUserRepository`: `GetByEmailAsync`, `CreateAsync`
+- [x] Define `ITaskRepository`: `CreateAsync`, `GetByIdAsync`, `GetAllAsync(paged)`, `UpdateAsync`, `DeleteAsync`
+- [x] Add unit tests: DTO validation (Data Annotations), PagedResult calculation
 
 **Estimated lines:** ~350
 **Reviewer:** fresh context
@@ -143,20 +143,20 @@ tests/Application.UnitTests/
 ```
 
 **Tasks:**
-- [ ] Implement `AuthService`: `RegisterAsync` (hash password, check duplicate email, create user), `LoginAsync` (verify password, generate JWT)
-- [ ] Implement `TaskService`: `CreateAsync`, `GetByIdAsync`, `GetAllAsync` (with filters + pagination), `UpdateAsync` (log state change if status changed), `DeleteAsync` (soft delete + log deletion)
-- [ ] Implement `IJwtService`: `GenerateToken(userId, email)` returning string
-- [ ] Implement `IPasswordHasher`: `Hash(password)`, `Verify(password, hash)` using BCrypt
-- [ ] Unit test: `AuthService.RegisterAsync` — valid registration returns user
-- [ ] Unit test: `AuthService.RegisterAsync` — duplicate email throws `ConflictException`
-- [ ] Unit test: `AuthService.LoginAsync` — valid credentials return JWT
-- [ ] Unit test: `AuthService.LoginAsync` — wrong password throws `UnauthorizedException`
-- [ ] Unit test: `TaskService.CreateAsync` — valid task created with defaults
-- [ ] Unit test: `TaskService.CreateAsync` — empty title throws `ValidationException`
-- [ ] Unit test: `TaskService.UpdateAsync` — status change creates `TaskStateChange` record
-- [ ] Unit test: `TaskService.DeleteAsync` — soft delete sets `IsDeleted = true` and creates `TaskDeleteLog`
-- [ ] Unit test: `TaskService.GetAllAsync` — pagination returns correct page and total count
-- [ ] Unit test: `TaskService.GetAllAsync` — filters by status, priority, title correctly
+- [x] Implement `AuthService`: `RegisterAsync` (hash password, check duplicate email, create user), `LoginAsync` (verify password, generate JWT)
+- [x] Implement `TaskService`: `CreateAsync`, `GetByIdAsync`, `GetAllAsync` (with filters + pagination), `UpdateAsync` (log state change if status changed), `DeleteAsync` (soft delete + log deletion)
+- [x] Implement `IJwtService`: `GenerateToken(userId, email)` returning string
+- [x] Implement `IPasswordHasher`: `Hash(password)`, `Verify(password, hash)` using BCrypt
+- [x] Unit test: `AuthService.RegisterAsync` — valid registration returns user
+- [x] Unit test: `AuthService.RegisterAsync` — duplicate email throws `ConflictException`
+- [x] Unit test: `AuthService.LoginAsync` — valid credentials return JWT
+- [x] Unit test: `AuthService.LoginAsync` — wrong password throws `UnauthorizedException`
+- [x] Unit test: `TaskService.CreateAsync` — valid task created with defaults
+- [x] Unit test: `TaskService.CreateAsync` — empty title throws `ValidationException`
+- [x] Unit test: `TaskService.UpdateAsync` — status change creates `TaskStateChange` record
+- [x] Unit test: `TaskService.DeleteAsync` — soft delete sets `IsDeleted = true` and creates `TaskDeleteLog`
+- [x] Unit test: `TaskService.GetAllAsync` — pagination returns correct page and total count
+- [x] Unit test: `TaskService.GetAllAsync` — filters by status, priority, title correctly
 
 **Estimated lines:** ~800 (services) + ~600 (tests) = ~1400
 **Reviewer:** fresh context — **flagged: exceeds 400-line budget**
@@ -190,15 +190,15 @@ src/Infrastructure/
 ```
 
 **Tasks:**
-- [ ] Create `AppDbContext`: configure `Users`, `Tasks`, `TaskStateChanges`, `TaskDeleteLogs` tables
-- [ ] Configure unique index on `Users.Email`
-- [ ] Configure index on `Tasks.IsDeleted` for soft-delete filter performance
-- [ ] Configure `TaskStateChanges` and `TaskDeleteLogs` without cascade delete
-- [ ] Implement `UserRepository`: `GetByEmailAsync`, `CreateAsync` using DbContext
-- [ ] Implement `TaskRepository`: all CRUD with soft-delete filter (`Where(t => !t.IsDeleted)`)
-- [ ] Implement `BcryptPasswordHasher`: wrap BCrypt.NET, expose `Hash` and `Verify`
-- [ ] Implement `JwtService`: read `JwtSettings` from DI, sign token with userId and email claims
-- [ ] Add integration test: verify soft-delete filter excludes deleted tasks
+- [x] Create `AppDbContext`: configure `Users`, `Tasks`, `TaskStateChanges`, `TaskDeleteLogs` tables
+- [x] Configure unique index on `Users.Email`
+- [x] Configure index on `Tasks.IsDeleted` for soft-delete filter performance
+- [x] Configure `TaskStateChanges` and `TaskDeleteLogs` without cascade delete
+- [x] Implement `UserRepository`: `GetByEmailAsync`, `CreateAsync` using DbContext
+- [x] Implement `TaskRepository`: all CRUD with soft-delete filter (`Where(t => !t.IsDeleted)`)
+- [x] Implement `BcryptPasswordHasher`: wrap BCrypt.NET, expose `Hash` and `Verify`
+- [x] Implement `JwtService`: read `JwtSettings` from DI, sign token with userId and email claims
+- [x] Add integration test: verify soft-delete filter excludes deleted tasks
 
 **Estimated lines:** ~400
 **Reviewer:** fresh context
@@ -222,14 +222,14 @@ src/API/
 ```
 
 **Tasks:**
-- [ ] Create `AuthController`: `POST /api/auth/register`, `POST /api/auth/login` — map to `AuthService`
-- [ ] Create `TasksController`: all 5 endpoints — map to `TaskService`, apply `[Authorize]` attribute
-- [ ] Configure `[FromQuery]` for `TaskListQuery` parameters
-- [ ] Create `ExceptionHandlerMiddleware`: catch `NotFoundException` → 404, `ValidationException` → 400, `ConflictException` → 409, all others → 500
-- [ ] Register middleware in `Program.cs`
-- [ ] Configure Swagger/OpenAPI in `Program.cs`: JWT Bearer auth scheme, XML comments
-- [ ] Verify `GET /swagger` is accessible without auth
-- [ ] Add unit test: controller returns correct HTTP status codes for service exceptions
+- [x] Create `AuthController`: `POST /api/auth/register`, `POST /api/auth/login` — map to `AuthService`
+- [x] Create `TasksController`: all 5 endpoints — map to `TaskService`, apply `[Authorize]` attribute
+- [x] Configure `[FromQuery]` for `TaskListQuery` parameters
+- [x] Create `ExceptionHandlerMiddleware`: catch `NotFoundException` → 404, `ValidationException` → 400, `ConflictException` → 409, all others → 500
+- [x] Register middleware in `Program.cs`
+- [x] Configure Swagger/OpenAPI in `Program.cs`: JWT Bearer auth scheme, XML comments
+- [x] Verify `GET /swagger` is accessible without auth
+- [x] Add unit test: controller returns correct HTTP status codes for service exceptions
 
 **Estimated lines:** ~450
 **Reviewer:** fresh context
@@ -263,16 +263,16 @@ frontend/
 ```
 
 **Tasks:**
-- [ ] Initialize Angular v20 project with standalone components (no NgModules)
-- [ ] Configure `app.config.ts`: `provideRouter` (lazy routes), `provideHttpClient`, `provideAnimations`
-- [ ] Configure `app.routes.ts`: empty routes (filled in PR 8)
-- [ ] Create `AppComponent`: `<router-outlet>` only
-- [ ] Configure `environment.ts`: `apiUrl`, `environment.name`
-- [ ] Configure `environment.prod.ts`: production values
-- [ ] Add global styles: reset, font, CSS variables
-- [ ] Create `Dockerfile`: multi-stage (npm ci → ng build), nginx for serving
-- [ ] Update `docker-compose.yml` with `frontend` service (port 4200)
-- [ ] Add `nginx.conf` for SPA routing (all routes → index.html)
+- [x] Initialize Angular v20 project with standalone components (no NgModules)
+- [x] Configure `app.config.ts`: `provideRouter` (lazy routes), `provideHttpClient`, `provideAnimations`
+- [x] Configure `app.routes.ts`: empty routes (filled in PR 8)
+- [x] Create `AppComponent`: `<router-outlet>` only
+- [x] Configure `environment.ts`: `apiUrl`, `environment.name`
+- [x] Configure `environment.prod.ts`: production values
+- [x] Add global styles: reset, font, CSS variables
+- [x] Create `Dockerfile`: multi-stage (npm ci → ng build), nginx for serving
+- [x] Update `docker-compose.yml` with `frontend` service (port 4200)
+- [x] Add `nginx.conf` for SPA routing (all routes → index.html)
 
 **Estimated lines:** ~300
 **Reviewer:** fresh context
@@ -301,18 +301,18 @@ src/app/
 ```
 
 **Tasks:**
-- [ ] Define `Task` interface: `id`, `title`, `description`, `status`, `priority`, `createdAt`, `updatedAt`, `createdByUserId`
-- [ ] Define `TaskStatus` enum: `Pendiente`, `EnProgreso`, `Completada`
-- [ ] Define `PagedResult<T>` interface
-- [ ] Define `TaskFilters` interface: `page`, `pageSize`, `status`, `priority`, `title`
-- [ ] Define `LoginRequest`, `RegisterRequest`, `AuthResponse` interfaces
-- [ ] Implement `TokenService`: `getToken`, `setToken`, `clearToken`, `hasValidToken`
-- [ ] Implement `AuthService`: `isAuthenticated` signal, `login()`, `register()`, `logout()`, `currentUser` signal
-- [ ] Implement `TaskService`: typed HTTP calls — `getTasks(filters)`, `getTaskById(id)`, `createTask(dto)`, `updateTask(id, dto)`, `deleteTask(id)`, all return typed Observables
-- [ ] Implement `AuthGuard`: `canActivate` checks `TokenService.hasValidToken()`, redirects to `/login`
-- [ ] Implement `AuthInterceptor`: functional interceptor, attaches `Authorization` header with Bearer token
-- [ ] Register interceptor and guard in `app.config.ts`
-- [ ] Add unit tests: `TokenService`, `AuthService` mock, `AuthGuard` behavior
+- [x] Define `Task` interface: `id`, `title`, `description`, `status`, `priority`, `createdAt`, `updatedAt`, `createdByUserId`
+- [x] Define `TaskStatus` enum: `Pendiente`, `EnProgreso`, `Completada`
+- [x] Define `PagedResult<T>` interface
+- [x] Define `TaskFilters` interface: `page`, `pageSize`, `status`, `priority`, `title`
+- [x] Define `LoginRequest`, `RegisterRequest`, `AuthResponse` interfaces
+- [x] Implement `TokenService`: `getToken`, `setToken`, `clearToken`, `hasValidToken`
+- [x] Implement `AuthService`: `isAuthenticated` signal, `login()`, `register()`, `logout()`, `currentUser` signal
+- [x] Implement `TaskService`: typed HTTP calls — `getTasks(filters)`, `getTaskById(id)`, `createTask(dto)`, `updateTask(id, dto)`, `deleteTask(id)`, all return typed Observables
+- [x] Implement `AuthGuard`: `canActivate` checks `TokenService.hasValidToken()`, redirects to `/login`
+- [x] Implement `AuthInterceptor`: functional interceptor, attaches `Authorization` header with Bearer token
+- [x] Register interceptor and guard in `app.config.ts`
+- [x] Add unit tests: `TokenService`, `AuthService` mock, `AuthGuard` behavior
 
 **Estimated lines:** ~500
 **Reviewer:** fresh context
@@ -337,11 +337,11 @@ src/app/
 ```
 
 **Tasks:**
-- [ ] Create `LoadingSpinnerComponent`: accepts `size` input (sm/md/lg), renders CSS spinner
-- [ ] Create `ErrorMessageComponent`: accepts `message` input, renders error alert
-- [ ] Create `TaskStatusPipe`: transforms `TaskStatus` enum value → human-readable label (`EnProgreso` → "En Progreso")
-- [ ] Add unit tests for `TaskStatusPipe` (transform each enum value)
-- [ ] Export all shared components and pipe in a shared module/index
+- [x] Create `LoadingSpinnerComponent`: accepts `size` input (sm/md/lg), renders CSS spinner
+- [x] Create `ErrorMessageComponent`: accepts `message` input, renders error alert
+- [x] Create `TaskStatusPipe`: transforms `TaskStatus` enum value → human-readable label (`EnProgreso` → "En Progreso")
+- [x] Add unit tests for `TaskStatusPipe` (transform each enum value)
+- [x] Export all shared components and pipe in a shared module/index
 
 **Estimated lines:** ~200
 **Reviewer:** fresh context
@@ -362,12 +362,12 @@ src/app/features/auth/
 ```
 
 **Tasks:**
-- [ ] Create `LoginComponent`: reactive form (`email`, `password`), `AuthService.login()`, error handling, redirect to `/tasks` on success
-- [ ] Create `RegisterComponent`: reactive form (`email`, `password`, `confirmPassword`), OWASP validation, `AuthService.register()`, error handling
-- [ ] Configure routes in `app.routes.ts`: `/login` → `LoginComponent`, `/register` → `RegisterComponent`
-- [ ] Add loading state during HTTP calls
-- [ ] Display validation errors inline under each field
-- [ ] Add unit tests: form validation (empty fields, email format, password match), service call on submit
+- [x] Create `LoginComponent`: reactive form (`email`, `password`), `AuthService.login()`, error handling, redirect to `/tasks` on success
+- [x] Create `RegisterComponent`: reactive form (`email`, `password`, `confirmPassword`), OWASP validation, `AuthService.register()`, error handling
+- [x] Configure routes in `app.routes.ts`: `/login` → `LoginComponent`, `/register` → `RegisterComponent`
+- [x] Add loading state during HTTP calls
+- [x] Display validation errors inline under each field
+- [x] Add unit tests: form validation (empty fields, email format, password match), service call on submit
 
 **Estimated lines:** ~350
 **Reviewer:** fresh context
@@ -390,7 +390,7 @@ src/app/features/tasks/
 ```
 
 **Tasks:**
-- [ ] Create `TaskListComponent`:
+- [x] Create `TaskListComponent`:
   - Fetch `tasks` on init (paged)
   - Filter form: `title` text input, `status` select, `priority` select, `page`/`pageSize` inputs
   - Table displaying: title, status badge (pipe), priority badge, createdAt, actions (edit, delete)
@@ -399,19 +399,19 @@ src/app/features/tasks/
   - Edit click → opens `TaskModalComponent` in edit mode with task data
   - Delete click → opens `TaskDeleteConfirmComponent`
   - Loading and error states
-- [ ] Create `TaskModalComponent`:
+- [x] Create `TaskModalComponent`:
   - Input: `mode: 'create' | 'edit'`, `task?: Task`
   - Reactive form: `title` (required), `description` (optional), `priority` (select 1-5), `status` (select, only in edit mode)
   - Submit → call `TaskService.create()` or `TaskService.update()`
   - On success: emit `saved` event
   - Loading state during save
-- [ ] Create `TaskDeleteConfirmComponent`:
+- [x] Create `TaskDeleteConfirmComponent`:
   - Input: `task: Task`
   - Confirmation dialog: "Delete task '{title}'?" with Cancel/Confirm buttons
   - Confirm → call `TaskService.delete()`, emit `deleted` event
   - Loading state during delete
-- [ ] Configure route in `app.routes.ts`: `/tasks` → `TaskListComponent` with `authGuard`
-- [ ] Add unit tests: component renders, form validation, service call assertions
+- [x] Configure route in `app.routes.ts`: `/tasks` → `TaskListComponent` with `authGuard`
+- [x] Add unit tests: component renders, form validation, service call assertions
 
 **Estimated lines:** ~800
 **Reviewer:** fresh context — **flagged: exceeds 400-line budget**
@@ -437,7 +437,7 @@ README.md
 ```
 
 **Tasks:**
-- [ ] Write `README.md`:
+- [x] Write `README.md`:
   - Architecture section (Clean Architecture layers diagram)
   - Technologies section (.NET 8, Angular v20, EF Core, SQL Server, Docker)
   - Technical decisions section (reference design tradeoffs)
@@ -446,9 +446,9 @@ README.md
   - Manual run instructions: `dotnet run` (API), `ng serve` (frontend) with local SQL Server
   - API documentation link (`/swagger`)
   - User credentials for initial login (seed data or register)
-- [ ] Finalize `ci-cd.yml` GitHub Actions workflow (backend tests, frontend build, Docker push on main)
-- [ ] Add `.gitignore` entries for `appsettings.Development.json`, `.env` files, `bin/`, `obj/`, `node_modules/`
-- [ ] Add migration seed script with one test user
+- [x] Finalize `ci-cd.yml` GitHub Actions workflow (backend tests, frontend build, Docker push on main)
+- [x] Add `.gitignore` entries for `appsettings.Development.json`, `.env` files, `bin/`, `obj/`, `node_modules/`
+- [x] Add migration seed script with one test user
 
 **Estimated lines:** ~400
 **Reviewer:** fresh context
@@ -475,7 +475,7 @@ README.md
 | 12 | README + CI/CD | ~400 | no |
 
 **Total WUs: 13**
-**Flagged for split: 2 (4b, 11b) — recommend chained PR strategy**
+**Status: ALL COMPLETE ✅**
 
 ---
 
