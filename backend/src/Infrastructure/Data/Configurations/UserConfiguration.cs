@@ -25,5 +25,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.CreatedAt)
                .IsRequired();
+
+        // Relationship to TaskItem (inverse of TaskItem.CreatedByUser)
+        builder.HasMany(u => u.Tasks)
+               .WithOne(t => t.CreatedByUser)
+               .HasForeignKey(t => t.CreatedByUserId)
+               .OnDelete(DeleteBehavior.Restrict);
     }
 }

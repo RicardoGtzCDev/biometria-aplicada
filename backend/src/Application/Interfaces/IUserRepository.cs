@@ -7,6 +7,9 @@ namespace Application.Interfaces;
 /// </summary>
 public interface IUserRepository
 {
+    /// <summary>Gets a user by their numeric identifier.</summary>
+    Task<User?> GetByIdAsync(int id, CancellationToken ct = default);
+
     /// <summary>Gets a user by email address.</summary>
     Task<User?> GetByEmailAsync(string email, CancellationToken ct = default);
 

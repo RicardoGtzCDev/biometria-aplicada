@@ -46,4 +46,14 @@ public class AuthController : ControllerBase
         var response = await _authService.LoginAsync(dto, ct);
         return Ok(response);
     }
+
+    /// <summary>Validate token and return current user info.</summary>
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetCurrentUser(CancellationToken ct)
+    {
+        var user = await _authService.GetCurrentUserAsync(User, ct);
+        return Ok(user);
+    }
 }

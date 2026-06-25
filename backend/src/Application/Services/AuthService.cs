@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Application.DTOs.Auth;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -70,5 +71,24 @@ public class AuthService
             Token = token,
             ExpiresAt = expiresAt,
         };
+    }
+
+    public async Task<object> GetCurrentUserAsync(ClaimsPrincipal principal, CancellationToken ct = default)
+    {
+        var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? principal.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+        {
+            throw new UnauthorizedException("Invalid token.");
+        }
+
+        var user = await _userRepository.GetByIdAsync(userId, ct);
+        if (user is null)
+        {
+            throw new UnauthorizedException("User not found.");
+        }
+
+        return new { user.Id, user.Email, user.CreatedAt };
     }
 }

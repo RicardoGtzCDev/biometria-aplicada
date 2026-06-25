@@ -20,7 +20,7 @@ public class TaskDeleteLogConfiguration : IEntityTypeConfiguration<TaskDeleteLog
 
         // Relationships
         builder.HasOne(l => l.Task)
-               .WithOne()
+               .WithOne(t => t.DeleteLog)
                .HasForeignKey<TaskDeleteLog>(l => l.TaskId)
                .OnDelete(DeleteBehavior.Cascade);
 
