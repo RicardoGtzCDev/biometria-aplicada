@@ -95,7 +95,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
                   <a [routerLink]="['/tasks', task.id, 'edit']" class="btn-secondary btn-sm">
                     Editar
                   </a>
-                  <button class="btn-danger btn-sm" (click)="deleteTask(task)">
+                  <button class="btn-danger btn-sm" (click)="deleteTask(task)" style="margin-left:0.375rem">
                     Eliminar
                   </button>
                 </td>
