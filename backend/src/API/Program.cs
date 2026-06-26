@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using DotNetEnv;
 using API.Middleware;
 using Application.Interfaces;
@@ -106,6 +107,7 @@ try
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         });
 
     // ─── Swagger / OpenAPI ──────────────────────────────────────────────────────
