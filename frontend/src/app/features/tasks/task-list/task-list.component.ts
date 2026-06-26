@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import { TaskStore } from '../../../core/stores/task.store';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
@@ -132,6 +133,7 @@ export class TaskListComponent implements OnInit {
   private authStore = inject(AuthStore);
   private router = inject(Router);
   private fb = inject(FormBuilder);
+  private modal = inject(NzModalService);
 
   statusOptions = STATUS_OPTIONS;
 
@@ -182,7 +184,12 @@ export class TaskListComponent implements OnInit {
   }
 
   deleteTask(task: Task): void {
-    if (!confirm(`¿Eliminar "${task.title}"?`)) return;
-    this.store.delete(task.id);
+    this.modal.confirm({
+      nzTitle: '¿Eliminar tarea?',
+      nzContent: `"${task.title}" será eliminada permanentemente.`,
+      nzOkText: 'Eliminar',
+      nzOkDanger: true,
+      nzOnOk: () => this.store.delete(task.id),
+    });
   }
 }

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import { TaskStore } from '../../../core/stores/task.store';
 
 @Component({
@@ -82,6 +83,7 @@ import { TaskStore } from '../../../core/stores/task.store';
 export class TaskDetailComponent implements OnInit {
   store = inject(TaskStore);
   private router = inject(Router);
+  private modal = inject(NzModalService);
 
   id = input<number>();
 
@@ -108,8 +110,15 @@ export class TaskDetailComponent implements OnInit {
   deleteTask(): void {
     const task = this.store.selectedTask();
     if (!task) return;
-    if (!confirm(`¿Eliminar "${task.title}"?`)) return;
-    this.store.delete(task.id);
-    this.router.navigate(['/tasks']);
+    this.modal.confirm({
+      nzTitle: '¿Eliminar tarea?',
+      nzContent: `"${task.title}" será eliminada permanentemente.`,
+      nzOkText: 'Eliminar',
+      nzOkDanger: true,
+      nzOnOk: () => {
+        this.store.delete(task.id);
+        this.router.navigate(['/tasks']);
+      },
+    });
   }
 }
