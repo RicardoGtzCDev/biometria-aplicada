@@ -74,6 +74,9 @@ export const AuthStore = signalStore(
                     isAuthenticated: true,
                     loading: false,
                   });
+                  taskStore.clearTasks();
+                  taskStore.clearQuery();
+                  taskStore.loadTasks({ page: 1, pageSize: 10 });
                   router.navigate(['/tasks']);
                 },
                 error: (e: { error?: { error?: string } }) => {

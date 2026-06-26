@@ -33,7 +33,7 @@ describe('TaskListComponent', () => {
     totalCount: signal(1),
     totalPages: signal(1),
     currentPage: signal(1),
-    query: signal({ page: 1, pageSize: 10 }),
+    query: signal({ page: 1, pageSize: 10, title: '', status: '', priority: null as number | null }),
     listDirty: signal(false),
     loadTasks: jasmine.createSpy('loadTasks'),
     setQuery: jasmine.createSpy('setQuery'),
@@ -135,6 +135,19 @@ describe('TaskListComponent', () => {
 
     expect(markListCleanSpy).not.toHaveBeenCalled();
     expect(loadTasksSpy).not.toHaveBeenCalled();
+  });
+
+  it('should sync filter form with store query on back-navigation (no reload)', () => {
+    // Simulate returning from detail with a filtered query in the store
+    mockTaskStore.query.set({ page: 2, pageSize: 10, title: 'report', status: 'Completada', priority: 1 });
+    listDirtySignal.set(false);
+
+    component.ngOnInit();
+
+    expect(loadTasksSpy).not.toHaveBeenCalled();
+    expect(component.filterForm.get('title')?.value).toBe('report');
+    expect(component.filterForm.get('status')?.value).toBe('Completada');
+    expect(component.filterForm.get('priority')?.value).toBe('1');
   });
 
   // ─── TaskStatusPipe integration ──────────────────────────────────────────
