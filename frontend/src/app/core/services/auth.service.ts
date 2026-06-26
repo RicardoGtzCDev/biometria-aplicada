@@ -9,6 +9,8 @@ import {
   User,
 } from '../../shared/models/user.model';
 
+const TOKEN_KEY = 'auth_token';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
@@ -24,13 +26,20 @@ export class AuthService {
     );
   }
 
+  setToken(token: string): void {
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+
+  validateSession(): Observable<User> {
+    return this.http.get<User>(`${environment.apiUrl}/auth/me`);
+  }
+
   logout(): void {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
+    localStorage.removeItem(TOKEN_KEY);
   }
 
   getToken(): string | null {
-    return localStorage.getItem('auth_token');
+    return localStorage.getItem(TOKEN_KEY);
   }
 
   parseJwtPayload(token: string): { [key: string]: unknown } | null {

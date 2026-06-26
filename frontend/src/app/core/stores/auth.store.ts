@@ -1,15 +1,15 @@
-import { computed, inject } from '@angular/core';
+import { computed, effect, inject } from '@angular/core';
 import {
   signalStore,
   withState,
   withComputed,
   withMethods,
+  withHooks,
   patchState,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { pipe, switchMap, tap } from 'rxjs';
+import { pipe, switchMap, tap, of, catchError } from 'rxjs';
 import { Router } from '@angular/router';
-import { withStorageSync } from '@angular-architects/ngrx-toolkit';
 import { AuthService } from '../services/auth.service';
 import {
   AuthResponse,
@@ -47,7 +47,6 @@ function extractUserFromToken(token: string): User {
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withStorageSync('auth.user'),
   withComputed((store) => ({
     isAuthenticated: computed(() => !!store.currentUser),
   })),
@@ -62,6 +61,40 @@ export const AuthStore = signalStore(
       error: store.error,
       isAuthenticated: store.isAuthenticated,
 
+      validateSession: rxMethod<void>(
+        pipe(
+          switchMap(() => {
+            const token = authService.getToken();
+            if (!token) {
+              patchState(store, { currentUser: null });
+              return of(null);
+            }
+
+            patchState(store, { loading: true });
+            return authService.validateSession().pipe(
+              tap({
+                next: (user: User) => {
+                  patchState(store, { currentUser: user, loading: false });
+                },
+                error: () => {
+                  // Token inválido o expirado — limpiar todo
+                  authService.logout();
+                  patchState(store, {
+                    currentUser: null,
+                    loading: false,
+                  });
+                },
+              }),
+              catchError(() => {
+                authService.logout();
+                patchState(store, { currentUser: null, loading: false });
+                return of(null);
+              })
+            );
+          })
+        )
+      ),
+
       login: rxMethod<LoginRequest>(
         pipe(
           switchMap((dto) => {
@@ -69,6 +102,7 @@ export const AuthStore = signalStore(
             return authService.login(dto).pipe(
               tap({
                 next: (res: AuthResponse) => {
+                  authService.setToken(res.token);
                   const user = extractUserFromToken(res.token);
                   patchState(store, { currentUser: user, loading: false });
                   router.navigate(['/tasks']);
@@ -108,6 +142,7 @@ export const AuthStore = signalStore(
       ),
 
       logout(): void {
+        authService.logout();
         patchState(store, { currentUser: null, error: null });
         router.navigate(['/auth/login']);
       },
@@ -116,5 +151,11 @@ export const AuthStore = signalStore(
         patchState(store, { error: null });
       },
     };
+  }),
+  withHooks({
+    onInit(store) {
+      // Validar sesión con el backend al iniciar la app
+      store.validateSession();
+    },
   })
 );
