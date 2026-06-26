@@ -1,6 +1,8 @@
-import { Component, OnInit, inject, input, effect } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, input } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { TaskStore } from '../../../core/stores/task.store';
 import { TaskState } from '../../../shared/models/task.model';
 
@@ -101,7 +103,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
     }
   `],
 })
-export class TaskFormComponent implements OnInit {
+export class TaskFormComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   store = inject(TaskStore);
@@ -111,6 +113,7 @@ export class TaskFormComponent implements OnInit {
   id = input<number>();
   submitting = false;
   errorMessage = '';
+  private sub: Subscription | null = null;
 
   form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -123,9 +126,8 @@ export class TaskFormComponent implements OnInit {
     if (this.isEdit() && this.id()) {
       this.store.loadTask(this.id()!);
 
-      // Patch form once selectedTask is loaded
-      effect(() => {
-        const task = this.store.selectedTask();
+      // Subscribe to selectedTask and patch form when data arrives
+      this.sub = toObservable(this.store.selectedTask).subscribe((task) => {
         if (task && task.id === this.id()) {
           this.form.patchValue({
             title: task.title,
@@ -136,6 +138,10 @@ export class TaskFormComponent implements OnInit {
         }
       });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
   }
 
   onSubmit(): void {
