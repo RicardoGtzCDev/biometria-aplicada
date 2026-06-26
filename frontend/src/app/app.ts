@@ -20,7 +20,7 @@ import { AuthStore } from './core/stores/auth.store';
         <div class="nav-actions">
           @if (authStore.isAuthenticated()) {
             @if (authStore.currentUser(); as user) {
-              <span class="nav-user">{{ user.name }}</span>
+              <span class="nav-user">{{ user.email }}</span>
             }
             <button class="btn-ghost" (click)="authStore.logout()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

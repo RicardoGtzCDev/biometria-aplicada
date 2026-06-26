@@ -1,6 +1,6 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { provideZonelessChangeDetection } from '@angular/core';
-import { provideNZ_I18N, en_US } from 'ng-zorro-antd/i18n';
+import { provideNzI18n, en_US } from 'ng-zorro-antd/i18n';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor])),
-    provideNZ_I18N(en_US),
+    provideNzI18n(en_US),
     provideAnimationsAsync(),
   ]
 };
