@@ -1,8 +1,7 @@
-import { computed, effect, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import {
   signalStore,
   withState,
-  withComputed,
   withMethods,
   withHooks,
   patchState,
@@ -21,12 +20,14 @@ import { jwtDecode } from 'jwt-decode';
 
 type AuthState = {
   currentUser: User | null;
+  isAuthenticated: boolean;
   loading: boolean;
   error: string | null;
 };
 
 const initialState: AuthState = {
   currentUser: null,
+  isAuthenticated: false,
   loading: false,
   error: null,
 };
@@ -47,9 +48,6 @@ function extractUserFromToken(token: string): User {
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withComputed((store) => ({
-    isAuthenticated: computed(() => !!store.currentUser),
-  })),
   withMethods((store) => {
     const authService = inject(AuthService);
     const router = inject(Router);
@@ -57,16 +55,16 @@ export const AuthStore = signalStore(
     return {
       // Selectors
       currentUser: store.currentUser,
+      isAuthenticated: store.isAuthenticated,
       loading: store.loading,
       error: store.error,
-      isAuthenticated: store.isAuthenticated,
 
       validateSession: rxMethod<void>(
         pipe(
           switchMap(() => {
             const token = authService.getToken();
             if (!token) {
-              patchState(store, { currentUser: null });
+              patchState(store, { currentUser: null, isAuthenticated: false });
               return of(null);
             }
 
@@ -74,20 +72,28 @@ export const AuthStore = signalStore(
             return authService.validateSession().pipe(
               tap({
                 next: (user: User) => {
-                  patchState(store, { currentUser: user, loading: false });
+                  patchState(store, {
+                    currentUser: user,
+                    isAuthenticated: true,
+                    loading: false,
+                  });
                 },
                 error: () => {
-                  // Token inválido o expirado — limpiar todo
                   authService.logout();
                   patchState(store, {
                     currentUser: null,
+                    isAuthenticated: false,
                     loading: false,
                   });
                 },
               }),
               catchError(() => {
                 authService.logout();
-                patchState(store, { currentUser: null, loading: false });
+                patchState(store, {
+                  currentUser: null,
+                  isAuthenticated: false,
+                  loading: false,
+                });
                 return of(null);
               })
             );
@@ -104,7 +110,11 @@ export const AuthStore = signalStore(
                 next: (res: AuthResponse) => {
                   authService.setToken(res.token);
                   const user = extractUserFromToken(res.token);
-                  patchState(store, { currentUser: user, loading: false });
+                  patchState(store, {
+                    currentUser: user,
+                    isAuthenticated: true,
+                    loading: false,
+                  });
                   router.navigate(['/tasks']);
                 },
                 error: (e: { error?: { error?: string } }) => {
@@ -143,7 +153,11 @@ export const AuthStore = signalStore(
 
       logout(): void {
         authService.logout();
-        patchState(store, { currentUser: null, error: null });
+        patchState(store, {
+          currentUser: null,
+          isAuthenticated: false,
+          error: null,
+        });
         router.navigate(['/auth/login']);
       },
 
@@ -154,7 +168,6 @@ export const AuthStore = signalStore(
   }),
   withHooks({
     onInit(store) {
-      // Validar sesión con el backend al iniciar la app
       store.validateSession();
     },
   })
