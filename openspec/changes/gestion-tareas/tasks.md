@@ -281,7 +281,7 @@ frontend/
 
 ### PR 8: Angular Core — Models, Services, Guard, Interceptor
 
-**Goal:** HTTP layer, token management, route protection.
+**Goal:** HTTP layer, token management, route protection. NgRx SignalStore manages shared state.
 
 **Files created:**
 ```
@@ -291,28 +291,31 @@ src/app/
 │   │   ├── task.model.ts
 │   │   └── auth.model.ts
 │   ├── services/
-│   │   ├── task.service.ts
-│   │   ├── auth.service.ts
-│   │   └── token.service.ts
+│   │   ├── task.service.ts      # Stateless HTTP only
+│   │   └── auth.service.ts      # Stateless HTTP + token helpers
+│   ├── stores/
+│   │   ├── auth.store.ts        # NgRx SignalStore: user, loading, error, login/logout
+│   │   └── task.store.ts        # NgRx SignalStore: tasks, pagination, CRUD
 │   ├── guards/
-│   │   └── auth.guard.ts
+│   │   └── auth.guard.ts       # Uses AuthStore.isAuthenticated()
 │   └── interceptors/
-│       └── auth.interceptor.ts
+│       └── auth.interceptor.ts  # Attaches Bearer token
 ```
 
 **Tasks:**
 - [x] Define `Task` interface: `id`, `title`, `description`, `status`, `priority`, `createdAt`, `updatedAt`, `createdByUserId`
-- [x] Define `TaskStatus` enum: `Pendiente`, `EnProgreso`, `Completada`
+- [x] Define `TaskStatus` type alias: `Pendiente`, `EnProgreso`, `Completada`
 - [x] Define `PagedResult<T>` interface
-- [x] Define `TaskFilters` interface: `page`, `pageSize`, `status`, `priority`, `title`
+- [x] Define `TaskListQuery` interface: `page`, `pageSize`, `status`, `priority`, `title`
 - [x] Define `LoginRequest`, `RegisterRequest`, `AuthResponse` interfaces
-- [x] Implement `TokenService`: `getToken`, `setToken`, `clearToken`, `hasValidToken`
-- [x] Implement `AuthService`: `isAuthenticated` signal, `login()`, `register()`, `logout()`, `currentUser` signal
-- [x] Implement `TaskService`: typed HTTP calls — `getTasks(filters)`, `getTaskById(id)`, `createTask(dto)`, `updateTask(id, dto)`, `deleteTask(id)`, all return typed Observables
-- [x] Implement `AuthGuard`: `canActivate` checks `TokenService.hasValidToken()`, redirects to `/login`
-- [x] Implement `AuthInterceptor`: functional interceptor, attaches `Authorization` header with Bearer token
+- [x] Implement `AuthService` (stateless HTTP + token helpers): `getToken`, `setToken`, `clearToken`, `logout`, `parseJwtPayload`
+- [x] Implement `TaskService` (stateless HTTP): `getAll`, `getById`, `create`, `update`, `delete`
+- [x] Implement `AuthStore` (NgRx SignalStore): `currentUser`, `loading`, `error`, `isAuthenticated` computed, `login()`, `register()`, `logout()`, `clearError()`
+- [x] Implement `TaskStore` (NgRx SignalStore): `tasks`, `selectedTask`, `loading`, `totalCount`, `totalPages`, `currentPage`, `query`, `loadTasks`, `loadTask`, `create`, `update`, `delete`, `setQuery`, `clearSelected`, `clearTasks`, `clearQuery`, `reload()`
+- [x] Implement `AuthGuard`: `canActivate` checks `AuthStore.isAuthenticated()`, redirects to `/auth/login`
+- [x] Implement `AuthInterceptor`: functional interceptor, attaches `Authorization` header with Bearer token; on 401, clears task store and calls `authStore.logout()`
 - [x] Register interceptor and guard in `app.config.ts`
-- [x] Add unit tests: `TokenService`, `AuthService` mock, `AuthGuard` behavior
+- [x] Add unit tests: `AuthStore`, `TaskStore` (mocked services), `AuthGuard`
 
 **Estimated lines:** ~500
 **Reviewer:** fresh context
@@ -374,51 +377,50 @@ src/app/features/auth/
 
 ---
 
-### PR 11: Angular Features — Task List + Modal + Delete Confirm
+### PR 11: Angular Features — Task List + Task Form
 
-**Goal:** Main task UI — list, filter, create/edit modal, delete confirmation.
+**Goal:** Main task UI — list with filters/pagination, create/edit form, delete confirmation (modal), back-navigation filter state sync.
 
 **Files created:**
 ```
 src/app/features/tasks/
 ├── task-list/
 │   └── task-list.component.ts
-├── task-modal/
-│   └── task-modal.component.ts
-└── task-delete-confirm/
-    └── task-delete-confirm.component.ts
+├── task-form/
+│   └── task-form.component.ts  # Combined create/edit; no separate modal
+└── task-detail/
+    └── task-detail.component.ts # View-only detail page
 ```
 
 **Tasks:**
 - [x] Create `TaskListComponent`:
-  - Fetch `tasks` on init (paged)
-  - Filter form: `title` text input, `status` select, `priority` select, `page`/`pageSize` inputs
-  - Table displaying: title, status badge (pipe), priority badge, createdAt, actions (edit, delete)
-  - Pagination controls: prev/next buttons, page indicator, jump to page
-  - "Create Task" button → opens `TaskModalComponent` in create mode
-  - Edit click → opens `TaskModalComponent` in edit mode with task data
-  - Delete click → opens `TaskDeleteConfirmComponent`
-  - Loading and error states
-- [x] Create `TaskModalComponent`:
-  - Input: `mode: 'create' | 'edit'`, `task?: Task`
-  - Reactive form: `title` (required), `description` (optional), `priority` (select 1-5), `status` (select, only in edit mode)
-  - Submit → call `TaskService.create()` or `TaskService.update()`
-  - On success: emit `saved` event
-  - Loading state during save
-- [x] Create `TaskDeleteConfirmComponent`:
-  - Input: `task: Task`
-  - Confirmation dialog: "Delete task '{title}'?" with Cancel/Confirm buttons
-  - Confirm → call `TaskService.delete()`, emit `deleted` event
-  - Loading state during delete
-- [x] Configure route in `app.routes.ts`: `/tasks` → `TaskListComponent` with `authGuard`
-- [x] Add unit tests: component renders, form validation, service call assertions
+  - Reads `store.tasks()`, `store.loading()`, `store.totalPages()`, `store.currentPage()` from TaskStore
+  - Filter form: `title` text input, `status` select, `priority` select
+  - On filter change: `store.setQuery()` + `store.loadTasks()`; `ngOnInit` syncs form with store query (back-navigation state)
+  - Table displaying: title (link to detail), status badge, priority badge, createdAt, actions (edit, delete)
+  - Pagination controls: prev/next buttons + page indicator
+  - "Create Task" button → navigates to `/tasks/new`
+  - Edit click → navigates to `/tasks/:id/edit`
+  - Delete click → `NzModalService.confirm()` → `store.delete(id)`
+- [x] Create `TaskFormComponent`:
+  - `mode` via route data: `isEdit` from `route.snapshot.data['isEdit']`
+  - Reactive form: `title` (required, max 200), `description` (optional, max 2000), `priority` (1-5), `status` (select, only in edit mode)
+  - On create: `store.create(dto)` → navigate to `/tasks`
+  - On update: `store.update({ id, dto })` → navigate to `/tasks`
+  - Loading state during save; error toast via `NzMessageService`
+- [x] Create `TaskDetailComponent`:
+  - `store.loadTask(id)` on init; reads `store.selectedTask()`
+  - Edit/Delete actions; delete calls `store.delete(id)` + `router.navigate(['/tasks'])`
+- [x] Configure routes: `/tasks` → `TaskListComponent`; `/tasks/new` → `TaskFormComponent` (create); `/tasks/:id/edit` → `TaskFormComponent` (edit)
+- [x] All routes guarded with `authGuard`
+- [x] Add unit tests: component renders, form validation, store interaction assertions
 
 **Estimated lines:** ~800
 **Reviewer:** fresh context — **flagged: exceeds 400-line budget**
 
 > ⚠️ This PR exceeds the review budget. Recommend splitting into two PRs:
-> - **PR 11a:** `TaskModalComponent` + `TaskDeleteConfirmComponent` (~400 lines)
-> - **PR 11b:** `TaskListComponent` with filter/pagination (~500 lines)
+> - **PR 11a:** `TaskListComponent` with filter/pagination (~400 lines)
+> - **PR 11b:** `TaskFormComponent` + `TaskDetailComponent` (~400 lines)
 
 **Reviewer:** fresh context
 

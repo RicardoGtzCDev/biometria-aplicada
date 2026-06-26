@@ -228,57 +228,84 @@ Soft-delete a task. Sets `IsDeleted = true`, `DeletedAt = now()`. Creates a `Tas
 src/app/
 ├── core/                       # Singleton services, guards, interceptors
 │   ├── services/
-│   │   ├── auth.service.ts     # Login, register, token management
-│   │   └── task.service.ts     # Task CRUD + HTTP calls
+│   │   ├── auth.service.ts     # Stateless HTTP + token helpers
+│   │   └── task.service.ts     # Stateless HTTP calls
+│   ├── stores/
+│   │   ├── auth.store.ts       # NgRx SignalStore: user, loading, error, auth actions
+│   │   └── task.store.ts       # NgRx SignalStore: tasks, pagination, CRUD actions
 │   ├── guards/
-│   │   └── auth.guard.ts       # Protect routes, redirect to login
-│   ├── interceptors/
-│   │   └── auth.interceptor.ts # Attach JWT to requests
-│   └── models/
-│       ├── task.model.ts       # Task, TaskStatus, Priority interfaces
-│       └── auth.model.ts       # User, LoginRequest, RegisterRequest
+│   │   └── auth.guard.ts       # authGuard + guestGuard (functional guards)
+│   └── interceptors/
+│       └── auth.interceptor.ts # Attach JWT, handle 401 → logout
 ├── shared/                     # Shared UI components, pipes, directives
 │   ├── components/
 │   │   ├── loading-spinner/   # Generic loading state
 │   │   └── error-message/     # Generic error display
-│   └── pipes/
-│       └── task-status.pipe.ts # Status enum → label
+│   ├── models/
+│   │   ├── task.model.ts      # Task, TaskState, CreateTaskRequest, UpdateTaskRequest,
+│   │   │                      #   TaskListQuery, PagedResult
+│   │   ├── user.model.ts      # User, RegisterRequest, LoginRequest, AuthResponse
+│   │   └── form.model.ts      # TFormControlCoverter<T>, ILoginForm, IRegisterForm,
+│   │                            #   IFilterForm, ITaskForm
+│   ├── pipes/
+│   │   └── task-status.pipe.ts # TaskState → human-readable label
+│   └── index.ts               # Barrel exports
 ├── features/
+│   ├── auth/
+│   │   ├── login/             # Login page
+│   │   ├── register/          # Register page
+│   │   └── auth.routes.ts     # /auth/login, /auth/register (guestGuard)
 │   └── tasks/
-│       ├── task-list/          # Main list view with filters + pagination
-│       ├── task-modal/         # Create/Edit modal form
-│       └── task-delete-confirm/ # Confirmation dialog
-└── app.routes.ts               # Routing configuration
+│       ├── task-list/         # Main list view with filters + pagination
+│       ├── task-form/         # Create/Edit form (single component, route-based mode)
+│       ├── task-detail/       # View-only detail page
+│       └── tasks.routes.ts    # /tasks/* (authGuard)
+└── app.routes.ts              # Routing configuration
 ```
 
 ### Component Responsibilities
 
 | Component | Responsibility |
 | --------- | -------------- |
-| `TaskListComponent` | Fetch list, render table, handle filter form, pagination controls, dispatch delete/edit events |
-| `TaskModalComponent` | Reactive form for create/edit; field validation; emit save/cancel events |
-| `TaskDeleteConfirmComponent` | Confirmation dialog; emit confirm/cancel |
-| `AuthService` | HTTP calls to `/api/auth/*`, store token in localStorage, expose `isAuthenticated$` |
-| `TaskService` | HTTP calls to `/api/tasks/*`, typed responses |
-| `AuthInterceptor` | Read token, attach `Authorization` header to all outgoing requests |
-| `AuthGuard` | Check `AuthService.isAuthenticated$`, redirect to `/login` if false |
+| `TaskListComponent` | Read from `TaskStore`; filter form syncs with `store.query()`; pagination; delete confirmation via `NzModalService` |
+| `TaskFormComponent` | Reactive form (create/edit mode via route data); `store.create()` or `store.update()`; navigate to `/tasks` on success |
+| `TaskDetailComponent` | `store.loadTask(id)`; display `store.selectedTask()`; edit/delete actions |
+| `AuthStore` | NgRx SignalStore: `currentUser`, `loading`, `error`, `isAuthenticated` computed; `login()`, `register()`, `logout()` |
+| `TaskStore` | NgRx SignalStore: `tasks`, `selectedTask`, `loading`, `totalCount`, `query`, `totalPages`, `currentPage`; CRUD `rxMethod`s |
+| `AuthService` | Stateless HTTP + token helpers (`getToken`, `setToken`, `logout`, `parseJwtPayload`) |
+| `TaskService` | Stateless HTTP calls to `/api/tasks/*`, typed responses |
+| `AuthInterceptor` | Attach Bearer token; on 401: clear stores + redirect to `/auth/login` |
+| `AuthGuard` / `GuestGuard` | Functional guards reading from `AuthStore.isAuthenticated()` |
 
 ### Routing
 
 ```
-/login         → LoginComponent (standalone)
-/register      → RegisterComponent (standalone)
-/tasks         → TaskListComponent (guarded)
-/```
+/auth/login       → LoginComponent (standalone, guarded by guestGuard)
+/auth/register    → RegisterComponent (standalone, guarded by guestGuard)
+/tasks           → TaskListComponent (guarded by authGuard)
+/tasks/new       → TaskFormComponent in create mode (guarded by authGuard)
+/tasks/:id       → TaskDetailComponent (guarded by authGuard)
+/tasks/:id/edit  → TaskFormComponent in edit mode (guarded by authGuard)
+```
 
-### Form Validation (TaskModal)
+### Form Validation (TaskForm)
 
-| Field | Rules |
-|-------|-------|
-| `title` | Required, maxlength 200 |
-| `description` | Optional, maxlength 2000 |
-| `priority` | Dropdown, values 1-5 |
-| `status` | Dropdown, values Pendiente/EnProgreso/Completada |
+All forms use `FormControl<T>` typed via `TFormControlCoverter<T>` utility. No `any` anywhere in the frontend.
+
+| Form | Field | Rules |
+|------|-------|-------|
+| Login | `email` | Required, Validators.email |
+| Login | `password` | Required |
+| Register | `email` | Required, Validators.email |
+| Register | `password` | Required, OWASP pattern (upper, lower, digit, special, min 8) |
+| Register | `confirmPassword` | Required, must match password (group validator) |
+| Filter | `title` | Text input, triggers `onFilterChange()` on input |
+| Filter | `status` | Select: all / Pendiente / EnProgreso / Completada |
+| Filter | `priority` | Select: 1–5 |
+| Task | `title` | Required, maxlength 200 |
+| Task | `description` | Optional, maxlength 2000 |
+| Task | `priority` | Required, min 1, max 5 |
+| Task | `status` | Select: Pendiente / EnProgreso / Completada (edit mode only) |
 
 ### Loading & Error States
 

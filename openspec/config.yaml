@@ -27,10 +27,10 @@ testing:
       framework: "xUnit 2.9.2"
       working: true
     frontend:
-      command: "cd frontend && npx ng test --watch=false"
+      command: "cd frontend && npx ng test --watch=false --browsers=ChromeHeadless"
       framework: "Jasmine 5 + Karma 6"
       working: true
-      notes: "Requires karma.conf.js with ChromeHeadlessNoSandbox launcher (--no-sandbox)"
+      notes: "Uses ChromeHeadless with --no-sandbox launcher for CI environments"
   layers:
     unit: "backend (xUnit/Moq/FluentAssertions) + frontend (Jasmine/Karma)"
     integration: "none"
@@ -38,7 +38,7 @@ testing:
   commands:
     unit:
       - backend: "cd backend && dotnet test"
-      - frontend: "cd frontend && npx ng test --watch=false"
+      - frontend: "cd frontend && npx ng test --watch=false --browsers=ChromeHeadless"
     integration:
       []
     e2e:
@@ -47,7 +47,7 @@ testing:
     command: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
     commands:
       - backend: "cd backend && dotnet test --collect:\"XPlat Code Coverage\""
-      - frontend: "cd frontend && npx ng test --watch=false --code-coverage"
+      - frontend: "cd frontend && npx ng test --watch=false --browsers=ChromeHeadless --code-coverage"
 quality:
   lint:
     backend: "cd backend && dotnet format --verify-no-changes"

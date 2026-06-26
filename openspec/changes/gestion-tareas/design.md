@@ -212,10 +212,12 @@ export const routes: Routes = [
 
 | Component | Responsibility |
 | --------- | -------------- |
-| `AuthGuard` | **Entry gate.** `canActivate()` checks if a valid token exists. If not, redirects to `/login`. Applied via `canActivate: [authGuard]` on protected routes. |
-| `AuthInterceptor` | **In-flight guard.** Attaches `Authorization: Bearer {token}` to every outgoing request. On HTTP 401 response, redirects to `/login`. Catches token expiry while user is already inside the app. |
-| `AuthService` | Token storage in `localStorage`, `isAuthenticated` signal, `login()`, `register()`, `logout()` methods. |
-| `TokenService` | `getToken()`, `setToken()`, `clearToken()`, `hasValidToken()` — keeps token logic isolated. |
+| `AuthGuard` | **Entry gate.** `canActivate()` checks `AuthStore.isAuthenticated()`. If false, redirects to `/auth/login`. Applied via `canActivate: [authGuard]` on protected routes. |
+| `guestGuard` | **Guest-only gate.** `canMatch()` redirects to `/tasks` if user is already authenticated. Applied on `/auth/login` and `/auth/register` routes. |
+| `AuthInterceptor` | **In-flight guard.** Attaches `Authorization: Bearer {token}` to every outgoing request. On HTTP 401 response, clears task store and calls `AuthStore.logout()`. |
+| `AuthStore` | **NgRx SignalStore.** Manages `currentUser`, `loading`, `error`, `isAuthenticated` computed, `login()`, `register()`, `logout()`, `clearError()`. Persists user state. |
+| `AuthService` | **Stateless HTTP wrapper.** `login()`, `register()`, `setToken()`, `logout()`, `getToken()`, `parseJwtPayload()`. Token logic only; no state. |
+| `TaskStore` | **NgRx SignalStore.** Manages `tasks`, `selectedTask`, `loading`, `totalCount`, `query`, `totalPages`, `currentPage`, CRUD methods, `setQuery()`, `clearTasks()`, `clearQuery()`, `reload()`. |
 
 ### 4.3 Component Data Flow
 
@@ -242,35 +244,78 @@ TaskDeleteConfirmComponent
 ### 4.4 Service Layer
 
 ```typescript
-// task.service.ts
-getTasks(filters: TaskFilters): Observable<PagedResult<Task>> {
-  const params = buildHttpParams(filters);
-  return this.http.get<PagedResult<Task>>(`${this.apiUrl}/tasks`, { params });
+// auth.service.ts — stateless HTTP + token helpers (no state)
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  login(dto: LoginRequest): Observable<AuthResponse> { ... }
+  register(dto: RegisterRequest): Observable<User> { ... }
+  getToken(): string | null { return localStorage.getItem('auth_token'); }
+  setToken(token: string): void { localStorage.setItem('auth_token', token); }
+  logout(): void {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth.user');
+  }
+  parseJwtPayload(token: string): { [key: string]: unknown } | null { ... }
 }
 
-// token.service.ts
-getToken(): string | null { return localStorage.getItem('token'); }
-hasValidToken(): boolean { return !!this.getToken(); }
-setToken(token: string): void { localStorage.setItem('token', token); }
-clearToken(): void { localStorage.removeItem('token'); }
-
-// auth.service.ts
-isAuthenticated = signal<boolean>(this.tokenService.hasValidToken());
+// task.service.ts — stateless HTTP (no state)
+@Injectable({ providedIn: 'root' })
+export class TaskService {
+  getAll(query: TaskListQuery): Observable<PagedResult<Task>> { ... }
+  getById(id: number): Observable<Task> { ... }
+  create(dto: CreateTaskRequest): Observable<Task> { ... }
+  update(id: number, dto: UpdateTaskRequest): Observable<Task> { ... }
+  delete(id: number): Observable<void> { ... }
+}
 
 // auth.guard.ts
-canActivate(): boolean {
-  if (this.tokenService.hasValidToken()) return true;
-  this.router.navigate(['/login']);
-  return false;
-}
+canActivateFn = (): boolean | UrlTree => {
+  const authStore = inject(AuthStore);
+  const router = inject(Router);
+  if (authStore.isAuthenticated()) return true;
+  return router.createUrlTree(['/auth/login']);
+};
 
-// auth.interceptor.ts  (no 401 redirect — guard covers entry; interceptor covers in-flight expiry)
+// guest.guard.ts (guest-only routes: login, register)
+canMatchFn = (): boolean | UrlTree => {
+  const authStore = inject(AuthStore);
+  const router = inject(Router);
+  if (authStore.isAuthenticated()) return router.createUrlTree(['/tasks']);
+  return true;
+};
+
+// auth.interceptor.ts
 intercept(req: HttpRequest<unknown>, next: HttpHandlerFn) {
-  const token = this.tokenService.getToken();
+  const token = inject(AuthService).getToken();
   if (token) req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
-  return next(req);
+  return next(req).pipe(
+    catchError((err: HttpErrorResponse) => {
+      if (err.status === 401) {
+        inject(TaskStore).clearError();
+        inject(AuthStore).logout();
+      }
+      return throwError(() => err);
+    })
+  );
 }
 ```
+
+### 4.5 Path Aliases
+
+```jsonc
+// tsconfig.json
+{
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "paths": {
+      "@app/*": ["app/*"],       // All app source code
+      "@env/*": ["environments/*"] // Environment files
+    }
+  }
+}
+```
+
+All imports use `@app/` or `@env/` aliases. No relative paths in production code or tests.
 
 ---
 
