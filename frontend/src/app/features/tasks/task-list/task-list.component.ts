@@ -9,7 +9,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
-import { cleanFalsy } from '../../../shared/utils/clean-falsy';
+
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [
   { label: 'Todos', value: '' },
@@ -179,7 +179,7 @@ export class TaskListComponent implements OnInit {
   onFilterChange(): void {
     this.store.clearError();
     const val = this.filterForm.value;
-    const query = cleanFalsy({ page: 1, ...val });
+    const query = { page: 1, ...val };
     console.log(query);
     this.store.setQuery(query as any);
     this.store.loadTasks(this.store.query());
@@ -188,7 +188,7 @@ export class TaskListComponent implements OnInit {
   prevPage(): void {
     const current = this.store.currentPage();
     if (current > 1) {
-      this.store.setQuery(cleanFalsy({ page: current - 1 }));
+      this.store.setQuery({ page: current - 1 });
     }
   }
 
@@ -196,7 +196,7 @@ export class TaskListComponent implements OnInit {
     const current = this.store.currentPage();
     const total = this.store.totalPages();
     if (current < total) {
-      this.store.setQuery(cleanFalsy({ page: current + 1 }));
+      this.store.setQuery({ page: current + 1 });
     }
   }
 
