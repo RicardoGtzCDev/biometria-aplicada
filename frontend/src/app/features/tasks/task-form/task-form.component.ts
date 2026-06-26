@@ -59,7 +59,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
           }
         </div>
 
-        <div class="form-row">
+        <div class="form-row" style="margin-top:1rem; align-items:flex-start">
           <div class="form-group" style="flex:1">
             <label for="priority">Prioridad (1–5)</label>
             <input
@@ -77,7 +77,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
           @if (isEdit) {
             <div class="form-group" style="flex:1.5">
               <label for="status">Estado</label>
-              <select id="status" formControlName="status">
+              <select id="status" formControlName="status" class="form-select">
                 @for (opt of statusOptions; track opt.value) {
                   <option [value]="opt.value">{{ opt.label }}</option>
                 }
