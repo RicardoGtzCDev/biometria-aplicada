@@ -98,6 +98,19 @@ docker compose up db
 dotnet run --project src/API
 ```
 
+**Query the DB** (SQL Server running in Docker):
+
+GUI: [Azure Data Studio](https://learn.microsoft.com/en-us/azure-data-studio/download-azure-data-studio) → connect to `localhost,1433`, user `sa`, password from `.env`, database `TaskManagerDb`.
+
+Terminal:
+```bash
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$MSSQL_SA_PASSWORD" \
+  -d TaskManagerDb -C
+```
+
+Tables: `Users`, `Tasks`, `TaskStateChanges`, `TaskDeleteLogs`.
+
 ### Frontend
 
 ```bash
@@ -243,3 +256,5 @@ OWASP recommends a cost factor of at least 10. Factor 12 strikes a balance betwe
 
 ### Why EF Core migrations over raw SQL scripts?
 EF Core migrations are version-controlled, reproducible, and auto-applied on startup. Simpler for a team of one during interview development.
+
+**Code-First**: entity classes in `Domain/Entities/` are the source of truth. EF Core reads them and generates the SQL to create/update tables. No manual schema scripts needed — changes to entities generate new migration files.
