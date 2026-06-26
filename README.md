@@ -1,6 +1,6 @@
 # Task Manager — Full Stack
 
-.NET 8 / Angular 20 / SQL Server / Docker.
+ASP.NET Core 8 / Angular 20 / SQL Server / Docker.
 
 ## Stack
 
@@ -20,7 +20,7 @@
 │     (port 4200)             │     │  reverse     │
 │                             │     │  proxy       │
 │  Lazy-loaded features:      │     │  (port 80)   │
-│  • /auth (login, register)  │     └──────┬───────┘
+│  • /auth (login, register) │     └──────┬───────┘
 │  • /tasks (list, form,     │            │
 │    detail)                 │            │ /api/*
 └─────────────────────────────┘            ▼
@@ -37,14 +37,27 @@
                                       └──────────────┘
 ```
 
-Backend follows **Clean Architecture** (Onion Architecture):
+Backend follows **Clean Architecture**:
 
 ```
 src/
 ├── Domain/           # Pure C# — entities, enums, zero dependencies
 ├── Application/      # Use cases — DTOs, interfaces, services, exceptions
 ├── Infrastructure/   # Persistence — EF Core, repositories, BCrypt, JWT
-└── API/              # Thin layer — controllers, middleware, Program.cs
+└── API/             # Thin layer — controllers, middleware, Program.cs
+```
+
+Frontend follows **Angular standalone + SignalStore**:
+
+```
+src/app/
+├── core/
+│   ├── stores/       # NgRx SignalStore: auth.store.ts, task.store.ts
+│   ├── services/     # HTTP services (stateless wrappers)
+│   ├── guards/       # Functional guards (authGuard, guestGuard)
+│   └── interceptors/ # JWT interceptor + 401 handler
+├── features/         # Auth, Tasks (lazy-loaded routes)
+└── shared/           # Components, pipes, models (typed forms)
 ```
 
 ## Technical Decisions
@@ -67,10 +80,15 @@ Plain Angular signals handle component-level state well but don't solve shared s
 - **Shared state**: `AuthStore` and `TaskStore` are injectable singletons consumed by multiple components.
 - **`rxMethod`**: Declarative async handling with automatic subscription management — no manual subscribe/unsubscribe.
 - **`patchState`**: Immutable state updates without boilerplate.
-- **`withStorageSync`**: Auth persistence to localStorage with no extra code.
-- **Deep-compare query cache**: `distinctUntilChanged(isEqual)` prevents redundant HTTP calls when filters haven't changed.
+- **`distinctUntilChanged(isEqual)`**: Deep-compare query cache prevents redundant HTTP calls when filters haven't changed.
 
 Full NgRx (actions/reducers/selectors/effects) is overkill for this project scope.
+
+### Why TypeScript path aliases (`@app/*`, `@env/*`)?
+Avoids `../../../../` relative path hell. Imports are stable regardless of file location. All imports use absolute aliases — no relative paths anywhere in the codebase.
+
+### Why typed Reactive Forms (`TFormControlCoverter<T>`)?
+Full type inference from form values. The `TFormControlCoverter<T>` utility maps an interface to `FormControl<T[P] | null>` for every field. **No `any`** anywhere in the frontend — production or tests.
 
 ### Why SQL Server instead of PostgreSQL?
 Specified in the interview requirements. EF Core handles both equally well.
@@ -123,9 +141,8 @@ dotnet run --project src/API
 
 ```bash
 cd frontend
-cp env.template .env
 npm install
-npm start
+ng serve
 ```
 
 ## Test User (Development)
@@ -137,6 +154,70 @@ On first startup with `ASPNETCORE_ENVIRONMENT=Development`, a seed user is creat
 | demo@biometria.com | Demo1234! |
 
 Register additional users at http://localhost:4200/auth/register.
+
+## Testing
+
+### Backend
+
+```bash
+cd backend && dotnet test
+# 54+ xUnit tests covering domain and application layers
+```
+
+### Frontend
+
+```bash
+cd frontend && npx ng test --watch=false --browsers=ChromeHeadless
+# 45 Jasmine specs covering components, guards, and pipes
+# No `any` in production code or tests
+```
+
+## Commit History
+
+All work is on the `feat/gestion-tareas` branch. Key milestones:
+
+| Commit | Description |
+|--------|-------------|
+| `df7ae56f` | .NET 8 solution scaffold + Docker |
+| `27793d0f` | Domain layer (entities, enums, tests) |
+| `fee3f9ed` | Application DTOs + interfaces |
+| `e7984d6b` / `7169c072` | AuthService + TaskService with unit tests |
+| `8fa50a50` | Infrastructure (EF Core, repos, JWT, BCrypt) |
+| `aee63623` | API controllers + Swagger |
+| `aa91612c` | EF Core migrations |
+| `76d8d8e5` | GitHub Actions CI/CD pipeline |
+| `a1759b77` | Angular v20 scaffold |
+| `efcade1f` | Login + Register UI |
+| `dbf5b6a7` | Task CRUD UI |
+| `19cef662` | Docker compose + README |
+| `eda74df7` | SDD gestion-tareas complete (13 work units) |
+| `3db989f1` | NgRx SignalStore refactor (AuthStore + TaskStore) |
+| `e4b7ab0c` | NgRx SignalStore documentation update |
+| `1662e19a` | Typed forms (`TFormControlCoverter<T>`) + zero `any` |
+| `174baea9` | Path aliases (`@app/*`, `@env/*`) |
+| `c4c36f9f` | Openspec artifacts updated to reflect current state |
+
+## API Endpoints
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | /api/auth/register | No | Register user |
+| POST | /api/auth/login | No | Login → JWT |
+| GET | /api/tasks | Yes | List tasks (paginated) |
+| GET | /api/tasks/:id | Yes | Get task |
+| POST | /api/tasks | Yes | Create task |
+| PATCH | /api/tasks/:id | Yes | Partial update (only provided fields) |
+| DELETE | /api/tasks/:id | Yes | Soft-delete task |
+
+### Query Parameters (GET /api/tasks)
+
+| Param | Type | Description |
+|---|---|---|
+| page | int | Page number (default: 1) |
+| pageSize | int | Items per page (default: 10) |
+| status | string | Filter by status: Pendiente, EnProgreso, Completada |
+| priority | int | Filter by priority: 1–5 |
+| title | string | Search by title (contains) |
 
 ## Project Structure
 
@@ -164,43 +245,3 @@ frontend/
 .github/workflows/        # GitHub Actions CI/CD
 openspec/                 # SDD artifacts
 ```
-
-## Feature Branches (chained PRs)
-
-| # | Branch | Deliverable |
-|---|---|---|
-| 1 | feat/gestion-tareas-01-scaffolding | Solution, projects, docker |
-| 2 | feat/gestion-tareas-02-domain | Entities, enums, tests |
-| 3 | feat/gestion-tareas-03-app-dtos | DTOs, interfaces, tests |
-| 4a | feat/gestion-tareas-04-auth-service | AuthService + tests |
-| 4b | feat/gestion-tareas-04-task-service | TaskService + tests |
-| 5 | feat/gestion-tareas-05-infrastructure | EF, repos, JWT, BCrypt |
-| 6 | feat/gestion-tareas-06-api | Controllers, middleware |
-| 7 | feat/gestion-tareas-07-db-init | EF migrations |
-| 8 | feat/gestion-tareas-08-cicd | GitHub Actions pipeline |
-| 9 | feat/gestion-tareas-09-angular-scaffold | Angular scaffold |
-| 10 | feat/gestion-tareas-10-auth-ui | Login, register |
-| 11 | feat/gestion-tareas-11-task-ui | Task list, form, detail |
-| 12 | feat/gestion-tareas-12-docker | docker-compose.yml |
-
-## API Endpoints
-
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| POST | /api/auth/register | No | Register user |
-| POST | /api/auth/login | No | Login → JWT |
-| GET | /api/tasks | Yes | List tasks (paginated) |
-| GET | /api/tasks/:id | Yes | Get task |
-| POST | /api/tasks | Yes | Create task |
-| PATCH | /api/tasks/:id | Yes | Partial update (only provided fields) |
-| DELETE | /api/tasks/:id | Yes | Soft-delete task |
-
-### Query Parameters (GET /api/tasks)
-
-| Param | Type | Description |
-|---|---|---|
-| page | int | Page number (default: 1) |
-| pageSize | int | Items per page (default: 10) |
-| status | string | Filter by status: Pendiente, EnProgreso, Completada |
-| priority | int | Filter by priority: 1–5 |
-| title | string | Search by title (contains) |

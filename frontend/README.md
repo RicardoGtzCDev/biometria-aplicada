@@ -1,59 +1,146 @@
-# Frontend
+# Frontend — Angular 20 SPA
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.30.
+## Stack
 
-## Development server
+| Concern | Technology |
+|---------|------------|
+| Framework | Angular 20 standalone components (no NgModules) |
+| State | NgRx SignalStore (`AuthStore`, `TaskStore`) |
+| Forms | Reactive Forms — fully typed via `TFormControlCoverter<T>` |
+| HTTP | `HttpClient` + functional interceptors |
+| UI | NG-ZORRO component library + custom CSS |
+| Tests | Jasmine + Karma (ChromeHeadless) |
+| Path resolution | `@app/*` and `@env/*` TypeScript path aliases |
 
-To start a local development server, run:
+## Path Aliases
+
+```jsonc
+// tsconfig.json
+{
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "paths": {
+      "@app/*": ["app/*"],       // All app source code
+      "@env/*": ["environments/*"] // Environment files
+    }
+  }
+}
+```
+
+Imports use absolute aliases — no relative paths anywhere in the codebase.
+
+## Project Structure
+
+```
+src/app/
+├── core/
+│   ├── stores/
+│   │   ├── auth.store.ts   # NgRx SignalStore: user, loading, error, auth actions
+│   │   └── task.store.ts  # NgRx SignalStore: tasks, pagination, CRUD actions
+│   ├── services/
+│   │   ├── auth.service.ts  # Stateless HTTP wrapper + token helpers
+│   │   └── task.service.ts  # Stateless HTTP wrapper
+│   ├── guards/
+│   │   └── auth.guard.ts   # authGuard + guestGuard (functional guards)
+│   └── interceptors/
+│       └── auth.interceptor.ts  # Bearer token + 401 → logout
+├── features/
+│   ├── auth/
+│   │   ├── login/
+│   │   ├── register/
+│   │   └── auth.routes.ts
+│   └── tasks/
+│       ├── task-list/
+│       ├── task-form/
+│       ├── task-detail/
+│       └── tasks.routes.ts
+├── shared/
+│   ├── components/
+│   │   ├── loading-spinner/
+│   │   └── error-message/
+│   ├── models/
+│   │   ├── task.model.ts      # Task, TaskState, DTOs, PagedResult
+│   │   ├── user.model.ts      # User, AuthRequest/Response types
+│   │   └── form.model.ts      # TFormControlCoverter<T> + form interfaces
+│   └── pipes/
+│       └── task-status.pipe.ts  # TaskState → human-readable label
+└── environments/
+    ├── environment.ts
+    └── environment.prod.ts
+```
+
+## Development
 
 ```bash
+# Install dependencies
+npm install
+
+# Start dev server (http://localhost:4200)
 ng serve
-```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
+# Build for production
 ng build
+
+# Run unit tests (ChromeHeadless, --no-sandbox)
+ng test --watch=false --browsers=ChromeHeadless
+
+# Lint
+ng lint
+
+# Type check
+npx tsc --noEmit
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Forms — Typed Reactive Forms
 
-## Running unit tests
+Every form uses `TFormControlCoverter<T>` for full type safety:
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+```typescript
+import { FormControl } from '@angular/forms';
+import { ITaskForm, TFormControlCoverter } from '@app/shared/models/form.model';
 
-```bash
-ng test
+export interface ITaskForm {
+  title: string;
+  description: string;
+  priority: number;
+  status: TaskState;
+}
+
+form = this.fb.group<TFormControlCoverter<ITaskForm>>({
+  title: new FormControl('', [Validators.required, Validators.maxLength(200)]),
+  description: new FormControl(''),
+  priority: new FormControl(3, [Validators.required, Validators.min(1), Validators.max(5)]),
+  status: new FormControl<'Pendiente' | 'EnProgreso' | 'Completada'>('Pendiente'),
+});
 ```
 
-## Running end-to-end tests
+**No `any`** anywhere in the frontend — production code or tests.
 
-For end-to-end (e2e) testing, run:
+## State Management
 
-```bash
-ng e2e
+`TaskStore` manages all task state. Components are stateless, reading from the store:
+
+```typescript
+// List component — reads from store
+store = inject(TaskStore);
+tasks = this.store.tasks();       // Signal<Task[]>
+loading = this.store.loading();   // Signal<boolean>
+totalPages = this.store.totalPages(); // Signal<number>
+
+// Filter change — updates store
+onFilterChange(): void {
+  this.store.setQuery({ page: 1, title: val.title });
+  this.store.loadTasks(this.store.query());
+}
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+`AuthStore.logout()` clears both stores on session end:
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+```typescript
+logout(): void {
+  authService.logout();
+  taskStore.clearTasks();    // tasks=[], totalCount=0, selectedTask=null
+  taskStore.clearQuery();    // query reset to { page: 1, pageSize: 10 }
+  // ...
+}
+```
