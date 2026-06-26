@@ -25,6 +25,9 @@ type TaskState = {
   totalCount: number;
   query: TaskListQuery;
   error: string | null;
+  /** Set to true after a mutation (create/update/delete) succeeds.
+   *  The task-list reads this on init to decide whether to reload. */
+  _listDirty: boolean;
 };
 
 const initialState: TaskState = {
@@ -34,6 +37,7 @@ const initialState: TaskState = {
   totalCount: 0,
   query: { page: 1, pageSize: 10 },
   error: null,
+  _listDirty: false,
 };
 
 export const TaskStore = signalStore(
@@ -113,6 +117,7 @@ export const TaskStore = signalStore(
                   patchState(store, {
                     tasks: [task, ...store.tasks()],
                     totalCount: store.totalCount() + 1,
+                    _listDirty: true,
                   }),
                 error: (err: { message?: string }) =>
                   patchState(store, {
@@ -141,6 +146,7 @@ export const TaskStore = signalStore(
                       t.id === id ? updated : t
                     ),
                     selectedTask: newSelected,
+                    _listDirty: true,
                   });
                 },
                 error: (err: { message?: string }) =>
@@ -163,6 +169,7 @@ export const TaskStore = signalStore(
                   patchState(store, {
                     tasks: store.tasks().filter((t) => t.id !== id),
                     totalCount: store.totalCount() - 1,
+                    _listDirty: true,
                   }),
                 error: (err: { message?: string }) =>
                   patchState(store, {
@@ -193,8 +200,17 @@ export const TaskStore = signalStore(
           totalCount: 0,
           loading: false,
           error: null,
+          _listDirty: false,
         });
       },
+
+      /** Called by task-list to consume the dirty flag after reloading. */
+      markListClean(): void {
+        patchState(store, { _listDirty: false });
+      },
+
+      /** Selector — true when tasks were mutated since last load. */
+      listDirty: store._listDirty,
 
       clearQuery(): void {
         patchState(store, { query: { page: 1, pageSize: 10 } });

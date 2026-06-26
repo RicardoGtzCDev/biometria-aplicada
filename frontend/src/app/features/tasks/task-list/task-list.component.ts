@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, DestroyRef, signal } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -139,9 +139,9 @@ export class TaskListComponent implements OnInit {
   private msg = inject(NzMessageService);
   private destroyRef = inject(DestroyRef);
 
-  // Prevents re-loading stale data when navigating back from edit/form.
-  // The store already has the updated task in memory after an edit.
-  private _tasksLoaded = signal(false);
+  // Prevents re-loading on trivial back-navigation.
+  // Reloads only when a mutation (create/update/delete) happened
+  // elsewhere, tracked via store.listDirty().
 
   statusOptions = STATUS_OPTIONS;
 
@@ -175,8 +175,8 @@ export class TaskListComponent implements OnInit {
       priority: q.priority != null ? String(q.priority) : '',
     });
 
-    if (!this._tasksLoaded()) {
-      this._tasksLoaded.set(true);
+    if (this.store.listDirty()) {
+      this.store.markListClean();
       this.store.loadTasks(q);
     }
   }

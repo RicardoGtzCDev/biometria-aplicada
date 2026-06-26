@@ -32,10 +32,12 @@ describe('TaskListComponent', () => {
     totalPages: signal(1),
     currentPage: signal(1),
     query: signal({ page: 1, pageSize: 10 }),
+    listDirty: signal(false),
     loadTasks: jasmine.createSpy('loadTasks'),
     setQuery: jasmine.createSpy('setQuery'),
     delete: jasmine.createSpy('delete'),
     clearError: jasmine.createSpy('clearError'),
+    markListClean: jasmine.createSpy('markListClean'),
     error: signal<string | null>(null),
   };
 
