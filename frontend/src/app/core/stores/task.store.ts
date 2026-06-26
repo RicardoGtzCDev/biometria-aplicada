@@ -175,6 +175,7 @@ export const TaskStore = signalStore(
       ),
 
       setQuery(query: Partial<TaskListQuery>): void {
+        console.log('setQuery', query);
         patchState(store, { query: { ...store.query(), ...query } });
       },
 
