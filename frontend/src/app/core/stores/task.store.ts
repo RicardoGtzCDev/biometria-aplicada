@@ -47,13 +47,6 @@ export const TaskStore = signalStore(
     const taskService = inject(TaskService);
 
     return {
-      // Selectors
-      // tasks: store.tasks,
-      // selectedTask: store.selectedTask,
-      // loading: store.loading,
-      // totalCount: store.totalCount,
-      // query: store.query,
-
       // Computed selectors
       totalPages: computed(() => {
         const total = store.totalCount();
@@ -145,8 +138,7 @@ export const TaskStore = signalStore(
                       t.id === id ? updated : t
                     ),
                     selectedTask: newSelected,
-                    // No _listDirty: store is already updated in memory.
-                    // ngOnInit will show this data without a reload.
+                    // No _listDirty: task is updated in memory; ngOnInit shows it directly.
                   });
                 },
                 error: (err: { message?: string }) =>

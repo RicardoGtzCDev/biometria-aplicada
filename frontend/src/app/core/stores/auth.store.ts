@@ -172,8 +172,7 @@ export const AuthStore = signalStore(
   }),
   withHooks({
     onInit(store) {
-      // effect() runs synchronously on init (TalentoFront pattern):
-      // reads token via store.getToken() and triggers server-side validation
+      // Reads token from localStorage and validates it with the server.
       effect(() => {
         const token = store.getToken() ?? '';
         store.validateSession(token);

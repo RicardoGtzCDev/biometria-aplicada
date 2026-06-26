@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, DestroyRef, effect } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -139,9 +139,10 @@ export class TaskListComponent implements OnInit {
   private msg = inject(NzMessageService);
   private destroyRef = inject(DestroyRef);
 
-  // Prevents re-loading on trivial back-navigation.
-  // Reloads only when a mutation (create/update/delete) happened
-  // elsewhere, tracked via store.listDirty().
+  // listDirty is only set by delete().
+  // Reloads from API only when:
+  //   - tasks is empty (page refresh / first visit)
+  //   - delete() was called (server pagination may have shifted)
 
   statusOptions = STATUS_OPTIONS;
 
@@ -158,9 +159,6 @@ export class TaskListComponent implements OnInit {
         if (err) this.msg.error(err);
       });
 
-    effect(() => {
-      console.log('effect',this.store.tasks());
-    });
   }
 
   ngOnInit(): void {
@@ -179,8 +177,9 @@ export class TaskListComponent implements OnInit {
       priority: q.priority != null ? String(q.priority) : '',
     });
 
-    // Always reload on first load (tasks = []) or after a mutation (listDirty = true).
-    // Skip only when returning from detail/form without changes — store has valid data.
+    // Skip only when returning from detail/form WITHOUT a delete —
+    // store has valid in-memory data.
+    // Reload when: tasks is empty OR delete() set listDirty=true.
     if (!this.store.listDirty() && this.store.tasks().length > 0) {
       return;
     }

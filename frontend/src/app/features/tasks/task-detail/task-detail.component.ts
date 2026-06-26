@@ -99,8 +99,7 @@ export class TaskDetailComponent implements OnInit {
       });
   }
 
-  // withComponentInputBinding binds route params as string.
-  // { transform: Number } converts to number so comparisons work correctly.
+  /** Route param — comes as string from the URL. */
   id = input<number>();
 
   /** Converts route param (string) to number when accessed. */
