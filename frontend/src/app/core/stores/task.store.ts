@@ -3,7 +3,6 @@ import {
   signalStore,
   withState,
   withMethods,
-  withComputed,
   patchState,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
@@ -37,15 +36,13 @@ const initialState: TaskState = {
 export const TaskStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withComputed((store) => ({
-    selectedTask: store.selectedTask,
-  })),
   withMethods((store) => {
     const taskService = inject(TaskService);
 
     return {
       // Selectors
       tasks: store.tasks,
+      selectedTask: store.selectedTask,
       loading: store.loading,
       totalCount: store.totalCount,
       query: store.query,
