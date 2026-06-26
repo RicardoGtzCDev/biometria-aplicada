@@ -20,6 +20,7 @@ export const TASKS_ROUTES: Routes = [
   {
     path: ':id/edit',
     canActivate: [authGuard],
+    data: { isEdit: true },
     loadComponent: () => import('./task-form/task-form.component').then(m => m.TaskFormComponent),
   },
   {
