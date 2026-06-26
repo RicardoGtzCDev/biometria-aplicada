@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@ant-design/icons-angular": "^20.0.0",
+    "ng-zorro-antd": "^20.4.4"
+  }
+}
