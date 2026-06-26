@@ -46,7 +46,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
           }
         </div>
 
-        <div class="form-group">
+        <div class="form-group" style="margin-top:1rem">
           <label for="description">Descripción</label>
           <textarea
             id="description"
