@@ -95,7 +95,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
               {{ isEdit ? 'Guardar cambios' : 'Crear tarea' }}
             }
           </button>
-          <a routerLink="/tasks" class="btn-secondary" style="text-align:center">
+          <a routerLink="/tasks" class="btn-secondary">
             Cancelar
           </a>
         </div>
