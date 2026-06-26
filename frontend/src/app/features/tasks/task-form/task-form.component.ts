@@ -1,8 +1,9 @@
-import { Component, inject, input, DestroyRef, OnInit } from '@angular/core';
+import { Component, inject, input, DestroyRef, OnInit, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
 import { TaskState } from '../../../shared/models/task.model';
 
@@ -22,17 +23,6 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
     </div>
 
     <div class="card" style="max-width:600px; margin:0 auto">
-      @if (errorMessage) {
-        <div class="alert-error">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          {{ errorMessage }}
-        </div>
-      }
-
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
         <div class="form-group">
           <label for="title">Título *</label>
@@ -95,9 +85,9 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
               {{ isEdit ? 'Guardar cambios' : 'Crear tarea' }}
             }
           </button>
-          <a routerLink="/tasks" class="btn-secondary">
+          <button type="button" class="btn-secondary" (click)="goBack()">
             Cancelar
-          </a>
+          </button>
         </div>
       </form>
     </div>
@@ -108,18 +98,19 @@ export class TaskFormComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
+  private msg = inject(NzMessageService);
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
   id = input<number>();
   submitting = false;
-  errorMessage = '';
 
   get isEdit(): boolean {
     return !!this.route.snapshot.data['isEdit'];
   }
 
   constructor() {
+    // Patch form when the selected task is loaded from API
     toObservable(this.store.selectedTask)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((task) => {
@@ -132,6 +123,27 @@ export class TaskFormComponent implements OnInit {
           });
         }
       });
+
+    // React to store error — show toast and stop submitting
+    toObservable(this.store.error)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((err) => {
+        if (err) {
+          this.submitting = false;
+          this.msg.error(err);
+        }
+      });
+
+    // React to task list change — indicates create succeeded
+    toObservable(this.store.tasks)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.submitting && !this.store.error()) {
+          this.submitting = false;
+          this.msg.success(this.isEdit ? 'Tarea actualizada' : 'Tarea creada');
+          this.router.navigate(['/tasks']);
+        }
+      });
   }
 
   form = this.fb.group({
@@ -142,15 +154,20 @@ export class TaskFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.store.clearError();
     if (this.isEdit && this.id()) {
       this.store.loadTask(this.id()!);
     }
   }
 
+  goBack(): void {
+    this.router.navigate(['/tasks']);
+  }
+
   onSubmit(): void {
     if (this.form.invalid) return;
     this.submitting = true;
-    this.errorMessage = '';
+    this.store.clearError();
 
     const val = this.form.value;
     const payload = {
@@ -165,10 +182,5 @@ export class TaskFormComponent implements OnInit {
     } else {
       this.store.create(payload);
     }
-
-    setTimeout(() => {
-      this.submitting = false;
-      this.router.navigate(['/tasks']);
-    }, 100);
   }
 }

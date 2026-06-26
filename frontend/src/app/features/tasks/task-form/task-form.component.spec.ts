@@ -21,19 +21,36 @@ describe('TaskFormComponent', () => {
   let createSpy: jasmine.Spy;
   let updateSpy: jasmine.Spy;
   let navigateSpy: jasmine.Spy;
+  let clearErrorSpy: jasmine.Spy;
+
+  const tasksSignal = signal<Task[]>([]);
+  const errorSignal = signal<string | null>(null);
+  const selectedTaskSignal = signal<Task | null>(null);
 
   const mockTaskStore = {
-    selectedTask: signal<Task | null>(null),
+    selectedTask: selectedTaskSignal.asReadonly(),
+    tasks: tasksSignal.asReadonly(),
+    error: errorSignal.asReadonly(),
     create: jasmine.createSpy('create'),
     update: jasmine.createSpy('update'),
+    clearError: jasmine.createSpy('clearError'),
+  };
+
+  const mockMsg = {
+    success: jasmine.createSpy('success'),
+    error: jasmine.createSpy('error'),
   };
 
   beforeEach(async () => {
     createSpy = mockTaskStore.create;
     updateSpy = mockTaskStore.update;
+    clearErrorSpy = mockTaskStore.clearError;
     createSpy.calls.reset();
     updateSpy.calls.reset();
-    mockTaskStore.selectedTask.set(null);
+    clearErrorSpy.calls.reset();
+    tasksSignal.set([]);
+    errorSignal.set(null);
+    selectedTaskSignal.set(null);
 
     navigateSpy = jasmine.createSpy('navigate');
     const routerSpy = { navigate: navigateSpy };
@@ -44,6 +61,7 @@ describe('TaskFormComponent', () => {
         provideRouter([]),
         { provide: TaskStore, useValue: mockTaskStore },
         { provide: 'Router' as any, useValue: routerSpy },
+        { provide: 'NzMessageService', useValue: mockMsg },
       ],
     }).compileComponents();
 

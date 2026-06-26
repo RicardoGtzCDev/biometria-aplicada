@@ -6,6 +6,7 @@ import {
   patchState,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { tapResponse } from '@ngrx/operators';
 import { distinctUntilChanged } from 'rxjs';
 import { isEqual } from 'lodash-es';
 import { pipe, switchMap, tap } from 'rxjs';
@@ -23,6 +24,7 @@ type TaskState = {
   loading: boolean;
   totalCount: number;
   query: TaskListQuery;
+  error: string | null;
 };
 
 const initialState: TaskState = {
@@ -31,6 +33,7 @@ const initialState: TaskState = {
   loading: false,
   totalCount: 0,
   query: { page: 1, pageSize: 10 },
+  error: null,
 };
 
 export const TaskStore = signalStore(
@@ -95,26 +98,31 @@ export const TaskStore = signalStore(
 
       create: rxMethod<CreateTaskRequest>(
         pipe(
-          switchMap((dto) =>
-            taskService.create(dto).pipe(
-              tap({
+          switchMap((dto) => {
+            patchState(store, { error: null });
+            return taskService.create(dto).pipe(
+              tapResponse({
                 next: (task) =>
                   patchState(store, {
                     tasks: [task, ...store.tasks()],
                     totalCount: store.totalCount() + 1,
                   }),
-                error: () => {},
+                error: (err: { message?: string }) =>
+                  patchState(store, {
+                    error: err?.message ?? 'Error al crear la tarea',
+                  }),
               })
-            )
-          )
+            );
+          })
         )
       ),
 
       update: rxMethod<{ id: number; dto: UpdateTaskRequest }>(
         pipe(
-          switchMap(({ id, dto }) =>
-            taskService.update(id, dto).pipe(
-              tap({
+          switchMap(({ id, dto }) => {
+            patchState(store, { error: null });
+            return taskService.update(id, dto).pipe(
+              tapResponse({
                 next: (updated) => {
                   const selected = store.selectedTask();
                   const newSelected =
@@ -128,10 +136,13 @@ export const TaskStore = signalStore(
                     selectedTask: newSelected,
                   });
                 },
-                error: () => {},
+                error: (err: { message?: string }) =>
+                  patchState(store, {
+                    error: err?.message ?? 'Error al actualizar la tarea',
+                  }),
               })
-            )
-          )
+            );
+          })
         )
       ),
 
@@ -157,7 +168,11 @@ export const TaskStore = signalStore(
       },
 
       clearSelected(): void {
-        patchState(store, { selectedTask: null });
+        patchState(store, { selectedTask: null, error: null });
+      },
+
+      clearError(): void {
+        patchState(store, { error: null });
       },
 
       reload(): void {
