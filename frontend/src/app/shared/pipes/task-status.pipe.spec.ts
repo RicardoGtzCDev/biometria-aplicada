@@ -20,6 +20,7 @@ describe('TaskStatusPipe', () => {
   });
 
   it('should return the input value for unknown status', () => {
-    expect(pipe.transform('Desconocido' as any)).toBe('Desconocido');
+    const unknown = 'Desconocido' as Parameters<typeof pipe.transform>[0];
+    expect(pipe.transform(unknown)).toBe('Desconocido');
   });
 });

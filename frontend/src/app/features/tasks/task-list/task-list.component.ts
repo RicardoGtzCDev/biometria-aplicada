@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
@@ -9,6 +9,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
+import { IFilterForm, TFormControlCoverter } from '../../../shared/models/form.model';
 
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [
@@ -139,10 +140,10 @@ export class TaskListComponent implements OnInit {
 
   statusOptions = STATUS_OPTIONS;
 
-  filterForm = this.fb.group({
-    title: [''],
-    status: [''],
-    priority: [''],
+  filterForm = this.fb.group<TFormControlCoverter<IFilterForm>>({
+    title: new FormControl(''),
+    status: new FormControl(''),
+    priority: new FormControl(''),
   });
 
   constructor() {
@@ -159,7 +160,17 @@ export class TaskListComponent implements OnInit {
       return;
     }
     this.store.clearError();
-    this.store.loadTasks(this.store.query());
+
+    // Sync form with store query so the UI reflects the filter state
+    // that produced the current results (handles back-navigation reuse)
+    const q = this.store.query();
+    this.filterForm.patchValue({
+      title: q.title ?? '',
+      status: q.status ?? '',
+      priority: q.priority != null ? String(q.priority) : '',
+    });
+
+    this.store.loadTasks(q);
   }
 
   navigateToNew(): void {
@@ -179,8 +190,13 @@ export class TaskListComponent implements OnInit {
   onFilterChange(): void {
     this.store.clearError();
     const val = this.filterForm.value;
-    const query = { page: 1, ...val };
-    this.store.setQuery(query as any);
+    const query: Parameters<typeof this.store.setQuery>[0] = {
+      page: 1,
+      title: val.title || undefined,
+      status: val.status || undefined,
+      priority: val.priority ? parseInt(val.priority, 10) : undefined,
+    };
+    this.store.setQuery(query);
     this.store.loadTasks(this.store.query());
   }
 

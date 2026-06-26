@@ -15,6 +15,7 @@ import {
 import { tapResponse } from '@ngrx/operators';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { TaskStore } from './task.store';
 import {
   AuthResponse,
   LoginRequest,
@@ -55,6 +56,7 @@ export const AuthStore = signalStore(
   withState(initialState),
   withMethods((store) => {
     const authService = inject(AuthService);
+    const taskStore = inject(TaskStore);
     const router = inject(Router);
 
     return {
@@ -110,6 +112,8 @@ export const AuthStore = signalStore(
 
       logout(): void {
         authService.logout();
+        taskStore.clearTasks();
+        taskStore.clearQuery();
         patchState(store, {
           currentUser: null,
           isAuthenticated: false,

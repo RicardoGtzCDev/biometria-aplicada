@@ -20,3 +20,10 @@ export type {
   LoginRequest,
   AuthResponse,
 } from './models/user.model';
+export type {
+  TFormControlCoverter,
+  ILoginForm,
+  IRegisterForm,
+  IFilterForm,
+  ITaskForm,
+} from './models/form.model';

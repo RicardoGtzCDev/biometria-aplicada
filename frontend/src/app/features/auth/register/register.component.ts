@@ -1,7 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/stores/auth.store';
+import { IRegisterForm, TFormControlCoverter } from '../../../shared/models/form.model';
 
 const OWASP_PASSWORD =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,128}$/;
@@ -112,11 +113,11 @@ export class RegisterComponent implements OnInit {
     this.store.clearError();
   }
 
-  form = this.fb.group(
+  form = this.fb.group<TFormControlCoverter<IRegisterForm>>(
     {
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.pattern(OWASP_PASSWORD)]],
-      confirmPassword: ['', Validators.required],
+      email: new FormControl('', [Validators.required, Validators.email]),
+      password: new FormControl('', [Validators.required, Validators.pattern(OWASP_PASSWORD)]),
+      confirmPassword: new FormControl('', [Validators.required]),
     },
     { validators: this.passwordMatchValidator }
   );

@@ -1,10 +1,11 @@
 import { Component, inject, input, DestroyRef, OnInit, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
+import { ITaskForm, TFormControlCoverter } from '../../../shared/models/form.model';
 import { TaskState } from '../../../shared/models/task.model';
 
 const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
@@ -16,7 +17,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
 @Component({
   selector: 'app-task-form',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   template: `
     <div class="page-header">
       <h2>{{ isEdit ? 'Editar tarea' : 'Nueva tarea' }}</h2>
@@ -146,11 +147,11 @@ export class TaskFormComponent implements OnInit {
       });
   }
 
-  form = this.fb.group({
-    title: ['', [Validators.required, Validators.maxLength(200)]],
-    description: ['', Validators.maxLength(2000)],
-    priority: [3, [Validators.required, Validators.min(1), Validators.max(5)]],
-    status: ['Pendiente' as TaskState],
+  form = this.fb.group<TFormControlCoverter<ITaskForm>>({
+    title: new FormControl('', [Validators.required, Validators.maxLength(200)]),
+    description: new FormControl(''),
+    priority: new FormControl(3, [Validators.required, Validators.min(1), Validators.max(5)]),
+    status: new FormControl<'Pendiente' | 'EnProgreso' | 'Completada'>('Pendiente'),
   });
 
   ngOnInit(): void {

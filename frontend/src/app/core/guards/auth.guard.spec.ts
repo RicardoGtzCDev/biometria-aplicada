@@ -1,8 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, provideRouter, ActivatedRouteSnapshot, RouterStateSnapshot, UrlSegment, Route } from '@angular/router';
 import { signal } from '@angular/core';
 import { authGuard, guestGuard } from './auth.guard';
 import { AuthStore } from '../stores/auth.store';
+
+const mockRoute = {} as ActivatedRouteSnapshot;
+const mockState = {
+  url: '/tasks',
+} as RouterStateSnapshot;
+const mockRouteForMatch = {} as Route;
+const mockSegments = [] as UrlSegment[];
 
 describe('authGuard', () => {
   let router: Router;
@@ -28,7 +35,7 @@ describe('authGuard', () => {
       ],
     });
     router = TestBed.inject(Router);
-    return { store, result: TestBed.runInInjectionContext(() => authGuard({} as any, {} as any)) };
+    return { store, result: TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState)) };
   };
 
   it('should return true when user is authenticated', () => {
@@ -65,7 +72,7 @@ describe('guestGuard', () => {
       ],
     });
     router = TestBed.inject(Router);
-    return { result: TestBed.runInInjectionContext(() => guestGuard({} as any, {} as any)) };
+    return { result: TestBed.runInInjectionContext(() => guestGuard(mockRouteForMatch, mockSegments)) };
   };
 
   it('should return true when user is NOT authenticated (guest)', () => {

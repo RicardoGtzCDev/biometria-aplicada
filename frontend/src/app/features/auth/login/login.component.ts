@@ -1,7 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/stores/auth.store';
+import { ILoginForm, TFormControlCoverter } from '../../../shared/models/form.model';
 
 @Component({
   selector: 'app-login',
@@ -88,14 +89,15 @@ export class LoginComponent implements OnInit {
     this.store.clearError();
   }
 
-  form = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
+  form = this.fb.group<TFormControlCoverter<ILoginForm>>({
+    email: new FormControl('', [Validators.required, Validators.email]),
+    password: new FormControl('', [Validators.required]),
   });
 
   onSubmit(): void {
     if (this.form.invalid) return;
     this.store.clearError();
-    this.store.login(this.form.value as { email: string; password: string });
+    const { email, password } = this.form.value;
+    this.store.login({ email: email!, password: password! });
   }
 }

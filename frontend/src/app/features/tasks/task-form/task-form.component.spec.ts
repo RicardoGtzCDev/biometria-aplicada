@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { signal } from '@angular/core';
 import { TaskFormComponent } from './task-form.component';
 import { TaskStore } from '../../../core/stores/task.store';
@@ -20,7 +20,6 @@ describe('TaskFormComponent', () => {
   let component: TaskFormComponent;
   let createSpy: jasmine.Spy;
   let updateSpy: jasmine.Spy;
-  let navigateSpy: jasmine.Spy;
   let clearErrorSpy: jasmine.Spy;
 
   const tasksSignal = signal<Task[]>([]);
@@ -52,15 +51,18 @@ describe('TaskFormComponent', () => {
     errorSignal.set(null);
     selectedTaskSignal.set(null);
 
-    navigateSpy = jasmine.createSpy('navigate');
-    const routerSpy = { navigate: navigateSpy };
-
     await TestBed.configureTestingModule({
       imports: [TaskFormComponent],
       providers: [
-        provideRouter([]),
         { provide: TaskStore, useValue: mockTaskStore },
-        { provide: 'Router' as any, useValue: routerSpy },
+        {
+          provide: 'Router',
+          useFactory: () => ({ navigate: jasmine.createSpy('navigate') }),
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { data: { isEdit: false } } },
+        },
         { provide: 'NzMessageService', useValue: mockMsg },
       ],
     }).compileComponents();
@@ -87,7 +89,7 @@ describe('TaskFormComponent', () => {
       title: 'a'.repeat(201),
       description: '',
       priority: 3,
-      status: 'Pendiente' as any,
+      status: 'Pendiente',
     });
     component.form.markAllAsTouched();
     expect(component.form.get('title')?.errors?.['maxlength']).toBeTruthy();
@@ -98,7 +100,7 @@ describe('TaskFormComponent', () => {
       title: 'Valid title',
       description: '',
       priority: 3,
-      status: 'Pendiente' as any,
+      status: 'Pendiente',
     });
     expect(component.form.valid).toBeTruthy();
   });
@@ -108,7 +110,7 @@ describe('TaskFormComponent', () => {
       title: 'Valid title',
       description: '',
       priority: 0,
-      status: 'Pendiente' as any,
+      status: 'Pendiente',
     });
     component.form.markAllAsTouched();
     expect(component.form.get('priority')?.invalid).toBeTruthy();
@@ -126,7 +128,7 @@ describe('TaskFormComponent', () => {
       title: 'New Task',
       description: 'Description',
       priority: 3,
-      status: 'Pendiente' as any,
+      status: 'Pendiente',
     });
     component.onSubmit();
 

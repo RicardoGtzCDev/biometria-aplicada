@@ -186,6 +186,20 @@ export const TaskStore = signalStore(
         patchState(store, { error: null });
       },
 
+      clearTasks(): void {
+        patchState(store, {
+          tasks: [],
+          selectedTask: null,
+          totalCount: 0,
+          loading: false,
+          error: null,
+        });
+      },
+
+      clearQuery(): void {
+        patchState(store, { query: { page: 1, pageSize: 10 } });
+      },
+
       reload(): void {
         this.loadTasks(store.query());
       },
