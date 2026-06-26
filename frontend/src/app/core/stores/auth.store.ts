@@ -53,12 +53,6 @@ export const AuthStore = signalStore(
     const router = inject(Router);
 
     return {
-      // Selectors
-      currentUser: store.currentUser,
-      isAuthenticated: store.isAuthenticated,
-      loading: store.loading,
-      error: store.error,
-
       validateSession: rxMethod<void>(
         pipe(
           switchMap(() => {
