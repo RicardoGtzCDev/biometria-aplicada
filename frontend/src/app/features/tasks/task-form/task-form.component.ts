@@ -145,7 +145,6 @@ export class TaskFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    console.log({isEdit: this.isEdit, id: this.id()});
     if (this.isEdit && this.id()) {
       this.store.loadTask(this.id()!);
     }

@@ -83,7 +83,6 @@ export const TaskStore = signalStore(
             return taskService.getById(id).pipe(
               tap({
                 next: (task) => {
-                  console.log('TaskStore.loadTask: loaded task', task);
                   patchState(store, { selectedTask: task, loading: false });
                 },
                 error: () =>
