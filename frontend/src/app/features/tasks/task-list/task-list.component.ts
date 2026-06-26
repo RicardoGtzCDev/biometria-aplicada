@@ -180,7 +180,6 @@ export class TaskListComponent implements OnInit {
     this.store.clearError();
     const val = this.filterForm.value;
     const query = { page: 1, ...val };
-    console.log(query);
     this.store.setQuery(query as any);
     this.store.loadTasks(this.store.query());
   }
@@ -189,6 +188,8 @@ export class TaskListComponent implements OnInit {
     const current = this.store.currentPage();
     if (current > 1) {
       this.store.setQuery({ page: current - 1 });
+      this.store.loadTasks(this.store.query());
+      console.log('prev', this.store.query());
     }
   }
 
@@ -197,6 +198,8 @@ export class TaskListComponent implements OnInit {
     const total = this.store.totalPages();
     if (current < total) {
       this.store.setQuery({ page: current + 1 });
+      this.store.loadTasks(this.store.query());
+      console.log('next', this.store.query());
     }
   }
 
