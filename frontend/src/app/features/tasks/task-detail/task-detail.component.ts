@@ -6,11 +6,12 @@ import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '@app/core/stores/task.store';
+import { TaskStatusPipe } from '@app/shared/pipes/task-status.pipe';
 
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, TaskStatusPipe],
   template: `
     @if (store.loading()) {
       <div class="card" style="text-align:center; padding:2rem; color:var(--color-text-muted)">
@@ -31,7 +32,7 @@ import { TaskStore } from '@app/core/stores/task.store';
         <div class="card-header">
           <h2>{{ store.selectedTask()!.title }}</h2>
           <span class="badge badge-{{ store.selectedTask()!.status }}">
-            {{ store.selectedTask()!.status }}
+            {{ store.selectedTask()!.status | taskStatus }}
           </span>
         </div>
 

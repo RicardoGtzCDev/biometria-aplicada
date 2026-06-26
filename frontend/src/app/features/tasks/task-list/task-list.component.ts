@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -10,6 +10,7 @@ import { TaskStore } from '@app/core/stores/task.store';
 import { AuthStore } from '@app/core/stores/auth.store';
 import { Task } from '@app/shared/models/task.model';
 import { IFilterForm, TFormControlCoverter } from '@app/shared/models/form.model';
+import { TaskStatusPipe } from '@app/shared/pipes/task-status.pipe';
 
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [
@@ -22,7 +23,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
 @Component({
   selector: 'app-task-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, TaskStatusPipe],
   template: `
     <div class="page-header">
       <h2>Mis tareas</h2>
@@ -89,7 +90,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
                   <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
                 </td>
                 <td>
-                  <span class="badge badge-{{ task.status }}">{{ task.status }}</span>
+                  <span class="badge badge-{{ task.status }}">{{ task.status | taskStatus }}</span>
                 </td>
                 <td>
                   <span class="priority-value" [class]="priorityClass(task.priority)">
@@ -138,6 +139,10 @@ export class TaskListComponent implements OnInit {
   private msg = inject(NzMessageService);
   private destroyRef = inject(DestroyRef);
 
+  // Prevents re-loading stale data when navigating back from edit/form.
+  // The store already has the updated task in memory after an edit.
+  private _tasksLoaded = signal(false);
+
   statusOptions = STATUS_OPTIONS;
 
   filterForm = this.fb.group<TFormControlCoverter<IFilterForm>>({
@@ -170,7 +175,10 @@ export class TaskListComponent implements OnInit {
       priority: q.priority != null ? String(q.priority) : '',
     });
 
-    this.store.loadTasks(q);
+    if (!this._tasksLoaded()) {
+      this._tasksLoaded.set(true);
+      this.store.loadTasks(q);
+    }
   }
 
   navigateToNew(): void {
