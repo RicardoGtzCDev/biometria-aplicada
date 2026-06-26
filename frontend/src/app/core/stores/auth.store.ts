@@ -8,13 +8,11 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import {
-  catchError,
   of,
   pipe,
   switchMap,
-  tap,
-  throwError,
 } from 'rxjs';
+import { tapResponse } from '@ngrx/operators';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import {
@@ -65,7 +63,7 @@ export const AuthStore = signalStore(
           switchMap((dto) => {
             patchState(store, { loading: true, error: null });
             return authService.login(dto).pipe(
-              tap({
+              tapResponse({
                 next: (res: AuthResponse) => {
                   authService.setToken(res.token);
                   const user = extractUserFromToken(res.token);
@@ -82,13 +80,6 @@ export const AuthStore = signalStore(
                     error: e?.error?.error ?? 'Credenciales inválidas.',
                   });
                 },
-              }),
-              catchError((e: { error?: { error?: string } }) => {
-                patchState(store, {
-                  loading: false,
-                  error: e?.error?.error ?? 'Credenciales inválidas.',
-                });
-                return throwError(() => e);
               })
             );
           })
@@ -100,7 +91,7 @@ export const AuthStore = signalStore(
           switchMap((dto) => {
             patchState(store, { loading: true, error: null });
             return authService.register(dto).pipe(
-              tap({
+              tapResponse({
                 next: () => {
                   patchState(store, { loading: false });
                   router.navigate(['/auth/login']);
@@ -149,7 +140,7 @@ export const AuthStore = signalStore(
 
             patchState(store, { loading: true });
             return authService.validateSession().pipe(
-              tap({
+              tapResponse({
                 next: (user: User) => {
                   patchState(store, {
                     currentUser: user,
@@ -165,15 +156,6 @@ export const AuthStore = signalStore(
                     loading: false,
                   });
                 },
-              }),
-              catchError(() => {
-                authService.logout();
-                patchState(store, {
-                  currentUser: null,
-                  isAuthenticated: false,
-                  loading: false,
-                });
-                return of(null);
               })
             );
           })
