@@ -41,11 +41,11 @@ export const TaskStore = signalStore(
 
     return {
       // Selectors
-      tasks: store.tasks,
-      selectedTask: store.selectedTask,
-      loading: store.loading,
-      totalCount: store.totalCount,
-      query: store.query,
+      // tasks: store.tasks,
+      // selectedTask: store.selectedTask,
+      // loading: store.loading,
+      // totalCount: store.totalCount,
+      // query: store.query,
 
       // Computed selectors
       totalPages: computed(() => {
@@ -82,8 +82,10 @@ export const TaskStore = signalStore(
             patchState(store, { loading: true });
             return taskService.getById(id).pipe(
               tap({
-                next: (task) =>
-                  patchState(store, { selectedTask: task, loading: false }),
+                next: (task) => {
+                  console.log('TaskStore.loadTask: loaded task', task);
+                  patchState(store, { selectedTask: task, loading: false });
+                },
                 error: () =>
                   patchState(store, { selectedTask: null, loading: false }),
               })

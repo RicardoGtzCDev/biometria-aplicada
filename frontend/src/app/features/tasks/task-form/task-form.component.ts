@@ -107,7 +107,6 @@ export class TaskFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-  private destroyRef = inject(DestroyRef);
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
@@ -122,11 +121,12 @@ export class TaskFormComponent implements OnInit {
   }
 
   constructor() {
+
     // toObservable requires injection context — constructor is valid
     toObservable(this.store.selectedTask)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntilDestroyed())
       .subscribe((task) => {
-        if (task && this.id() && task.id === this.id()) {
+        if (task && this.id()) {
           this.form.patchValue({
             title: task.title,
             description: task.description ?? '',
@@ -145,6 +145,7 @@ export class TaskFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    console.log({isEdit: this.isEdit, id: this.id()});
     if (this.isEdit && this.id()) {
       this.store.loadTask(this.id()!);
     }
