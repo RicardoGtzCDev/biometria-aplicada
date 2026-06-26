@@ -101,6 +101,7 @@ export class TaskDetailComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.id()) {
+      debugger; // to avoid "unused" warning for injected services
       this.store.loadTask(this.id()!);
     } else {
       this.router.navigate(['/tasks']);

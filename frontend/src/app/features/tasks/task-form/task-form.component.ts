@@ -1,4 +1,4 @@
-import { Component, inject, input, DestroyRef } from '@angular/core';
+import { Component, inject, input, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -103,7 +103,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
     }
   `],
 })
-export class TaskFormComponent {
+export class TaskFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -116,6 +116,7 @@ export class TaskFormComponent {
   errorMessage = '';
 
   constructor() {
+    debugger; // to avoid "unused" warning for injected services
     // toObservable requires injection context — constructor is valid
     toObservable(this.store.selectedTask)
       .pipe(takeUntilDestroyed(this.destroyRef))
