@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { signal } from '@angular/core';
 import { TaskDetailComponent } from './task-detail.component';
-import { TaskStore } from '../../../core/stores/task.store';
-import { Task } from '../../../shared/models/task.model';
+import { TaskStore } from '@app/core/stores/task.store';
+import { Task } from '@app/shared/models/task.model';
 import { Router } from '@angular/router';
 import { NzModalService } from 'ng-zorro-antd/modal';
 

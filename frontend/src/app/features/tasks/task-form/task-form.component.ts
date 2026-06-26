@@ -4,9 +4,9 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { TaskStore } from '../../../core/stores/task.store';
-import { ITaskForm, TFormControlCoverter } from '../../../shared/models/form.model';
-import { TaskState } from '../../../shared/models/task.model';
+import { TaskStore } from '@app/core/stores/task.store';
+import { ITaskForm, TFormControlCoverter } from '@app/shared/models/form.model';
+import { TaskState } from '@app/shared/models/task.model';
 
 const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
   { label: 'Pendiente', value: 'Pendiente' },

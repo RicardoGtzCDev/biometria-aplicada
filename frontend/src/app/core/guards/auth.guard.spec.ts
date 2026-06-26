@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, ActivatedRouteSnapshot, RouterStateSnapshot, UrlSegment, Route } from '@angular/router';
 import { signal } from '@angular/core';
 import { authGuard, guestGuard } from './auth.guard';
-import { AuthStore } from '../stores/auth.store';
+import { AuthStore } from '@app/core/stores/auth.store';
 
 const mockRoute = {} as ActivatedRouteSnapshot;
 const mockState = {

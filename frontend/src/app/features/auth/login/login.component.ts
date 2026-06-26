@@ -1,8 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AuthStore } from '../../../core/stores/auth.store';
-import { ILoginForm, TFormControlCoverter } from '../../../shared/models/form.model';
+import { AuthStore } from '@app/core/stores/auth.store';
+import { ILoginForm, TFormControlCoverter } from '@app/shared/models/form.model';
 
 @Component({
   selector: 'app-login',

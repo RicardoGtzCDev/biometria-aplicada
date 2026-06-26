@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { signal } from '@angular/core';
 import { TaskFormComponent } from './task-form.component';
-import { TaskStore } from '../../../core/stores/task.store';
-import { Task } from '../../../shared/models/task.model';
+import { TaskStore } from '@app/core/stores/task.store';
+import { Task } from '@app/shared/models/task.model';
 
 const MOCK_TASK: Task = {
   id: 1,

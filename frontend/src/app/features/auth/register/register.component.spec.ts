@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { signal } from '@angular/core';
 import { RegisterComponent } from './register.component';
-import { AuthStore } from '../../../core/stores/auth.store';
+import { AuthStore } from '@app/core/stores/auth.store';
 
 const OWASP_PASSWORD =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,128}$/;

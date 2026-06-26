@@ -6,10 +6,10 @@ import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { TaskStore } from '../../../core/stores/task.store';
-import { AuthStore } from '../../../core/stores/auth.store';
-import { Task } from '../../../shared/models/task.model';
-import { IFilterForm, TFormControlCoverter } from '../../../shared/models/form.model';
+import { TaskStore } from '@app/core/stores/task.store';
+import { AuthStore } from '@app/core/stores/auth.store';
+import { Task } from '@app/shared/models/task.model';
+import { IFilterForm, TFormControlCoverter } from '@app/shared/models/form.model';
 
 
 const STATUS_OPTIONS: { label: string; value: string }[] = [

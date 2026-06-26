@@ -1,9 +1,9 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AuthService } from '../services/auth.service';
-import { TaskStore } from '../stores/task.store';
-import { AuthStore } from '../stores/auth.store';
+import { AuthService } from '@app/core/services/auth.service';
+import { TaskStore } from '@app/core/stores/task.store';
+import { AuthStore } from '@app/core/stores/auth.store';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);

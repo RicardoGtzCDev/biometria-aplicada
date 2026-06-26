@@ -4,9 +4,9 @@ import { signal } from '@angular/core';
 import { TaskListComponent } from './task-list.component';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { TaskStore } from '../../../core/stores/task.store';
-import { AuthStore } from '../../../core/stores/auth.store';
-import { Task } from '../../../shared/models/task.model';
+import { TaskStore } from '@app/core/stores/task.store';
+import { AuthStore } from '@app/core/stores/auth.store';
+import { Task } from '@app/shared/models/task.model';
 
 const MOCK_TASK: Task = {
   id: 1,

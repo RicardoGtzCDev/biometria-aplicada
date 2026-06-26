@@ -14,14 +14,14 @@ import {
 } from 'rxjs';
 import { tapResponse } from '@ngrx/operators';
 import { Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
-import { TaskStore } from './task.store';
+import { AuthService } from '@app/core/services/auth.service';
+import { TaskStore } from '@app/core/stores/task.store';
 import {
   AuthResponse,
   LoginRequest,
   RegisterRequest,
   User,
-} from '../../shared/models/user.model';
+} from '@app/shared/models/user.model';
 import { jwtDecode } from 'jwt-decode';
 
 type AuthState = {

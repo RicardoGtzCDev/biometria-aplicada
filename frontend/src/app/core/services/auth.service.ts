@@ -1,13 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { environment } from '@env/environment';
 import {
   AuthResponse,
   LoginRequest,
   RegisterRequest,
   User,
-} from '../../shared/models/user.model';
+} from '@app/shared/models/user.model';
 
 const TOKEN_KEY = 'auth_token';
 

@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { TaskStore } from '../../../core/stores/task.store';
+import { TaskStore } from '@app/core/stores/task.store';
 
 @Component({
   selector: 'app-task-detail',

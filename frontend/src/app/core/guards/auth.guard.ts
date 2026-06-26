@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 
-import { AuthStore } from '../stores/auth.store';
+import { AuthStore } from '@app/core/stores/auth.store';
 
 /**
  * Guard for protected routes (canActivate).

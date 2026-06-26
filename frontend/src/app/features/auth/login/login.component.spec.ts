@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { signal } from '@angular/core';
 import { LoginComponent } from './login.component';
-import { AuthStore } from '../../../core/stores/auth.store';
+import { AuthStore } from '@app/core/stores/auth.store';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;

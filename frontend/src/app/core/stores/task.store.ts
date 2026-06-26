@@ -10,13 +10,13 @@ import { tapResponse } from '@ngrx/operators';
 import { distinctUntilChanged } from 'rxjs';
 import { isEqual } from 'lodash-es';
 import { pipe, switchMap, tap } from 'rxjs';
-import { TaskService } from '../services/task.service';
+import { TaskService } from '@app/core/services/task.service';
 import {
   CreateTaskRequest,
   Task,
   TaskListQuery,
   UpdateTaskRequest,
-} from '../../shared/models/task.model';
+} from '@app/shared/models/task.model';
 
 type TaskState = {
   tasks: Task[];

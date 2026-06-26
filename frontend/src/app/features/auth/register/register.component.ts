@@ -1,8 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AuthStore } from '../../../core/stores/auth.store';
-import { IRegisterForm, TFormControlCoverter } from '../../../shared/models/form.model';
+import { AuthStore } from '@app/core/stores/auth.store';
+import { IRegisterForm, TFormControlCoverter } from '@app/shared/models/form.model';
 
 const OWASP_PASSWORD =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,128}$/;

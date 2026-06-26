@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { TaskState } from '../models/task.model';
+import { TaskState } from '@app/shared/models/task.model';
 
 /** Maps TaskState enum values to human-readable Spanish labels. */
 @Pipe({
