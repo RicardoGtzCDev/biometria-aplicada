@@ -175,10 +175,13 @@ export class TaskListComponent implements OnInit {
       priority: q.priority != null ? String(q.priority) : '',
     });
 
-    if (this.store.listDirty()) {
-      this.store.markListClean();
-      this.store.loadTasks(q);
+    // Always reload on first load (tasks = []) or after a mutation (listDirty = true).
+    // Skip only when returning from detail/form without changes — store has valid data.
+    if (!this.store.listDirty() && this.store.tasks().length > 0) {
+      return;
     }
+    this.store.markListClean();
+    this.store.loadTasks(q);
   }
 
   navigateToNew(): void {

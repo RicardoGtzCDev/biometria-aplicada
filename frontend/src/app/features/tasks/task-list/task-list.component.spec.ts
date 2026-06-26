@@ -129,7 +129,18 @@ describe('TaskListComponent', () => {
     expect(loadTasksSpy).toHaveBeenCalled();
   });
 
-  it('should skip reload when listDirty is false (back-navigation)', () => {
+  it('should reload from API on page refresh (store empty)', () => {
+    // Store has no tasks — simulating page refresh after store re-creation
+    mockTaskStore.tasks.set([]);
+    listDirtySignal.set(false);
+    component.ngOnInit();
+
+    expect(loadTasksSpy).toHaveBeenCalled();
+  });
+
+  it('should skip reload when listDirty is false and tasks exist (back-navigation)', () => {
+    // Store has tasks from previous load — no need to reload on back-nav
+    mockTaskStore.tasks.set([MOCK_TASK]);
     listDirtySignal.set(false);
     component.ngOnInit();
 
