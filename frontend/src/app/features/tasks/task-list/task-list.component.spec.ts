@@ -24,6 +24,8 @@ describe('TaskListComponent', () => {
   let loadTasksSpy: jasmine.Spy;
   let setQuerySpy: jasmine.Spy;
   let deleteSpy: jasmine.Spy;
+  let markListCleanSpy: jasmine.Spy;
+  let listDirtySignal: ReturnType<typeof signal<boolean>>;
 
   const mockTaskStore = {
     tasks: signal<Task[]>([MOCK_TASK]),
@@ -40,6 +42,7 @@ describe('TaskListComponent', () => {
     markListClean: jasmine.createSpy('markListClean'),
     error: signal<string | null>(null),
   };
+  listDirtySignal = mockTaskStore.listDirty as ReturnType<typeof signal<boolean>>;
 
   const mockAuthStore = {
     isAuthenticated: () => true,
@@ -59,6 +62,9 @@ describe('TaskListComponent', () => {
     loadTasksSpy.calls.reset();
     setQuerySpy.calls.reset();
     deleteSpy.calls.reset();
+    markListCleanSpy = mockTaskStore.markListClean;
+    markListCleanSpy.calls.reset();
+    listDirtySignal.set(false);
 
     await TestBed.configureTestingModule({
       imports: [TaskListComponent],
@@ -111,6 +117,38 @@ describe('TaskListComponent', () => {
     component.prevPage();
 
     expect(setQuerySpy).not.toHaveBeenCalled();
+  });
+
+  // ─── listDirty reload guard ───────────────────────────────────────────────
+
+  it('should reload from API and mark list clean when listDirty is true', () => {
+    listDirtySignal.set(true);
+    component.ngOnInit();
+
+    expect(markListCleanSpy).toHaveBeenCalled();
+    expect(loadTasksSpy).toHaveBeenCalled();
+  });
+
+  it('should skip reload when listDirty is false (back-navigation)', () => {
+    listDirtySignal.set(false);
+    component.ngOnInit();
+
+    expect(markListCleanSpy).not.toHaveBeenCalled();
+    expect(loadTasksSpy).not.toHaveBeenCalled();
+  });
+
+  // ─── TaskStatusPipe integration ──────────────────────────────────────────
+
+  it('should display "En Progreso" instead of raw "EnProgreso" in status badge', () => {
+    const inProgressTask: Task = { ...MOCK_TASK, id: 2, title: 'In Progress Task', status: 'EnProgreso' };
+    mockTaskStore.tasks.set([inProgressTask]);
+
+    const fixture = TestBed.createComponent(TaskListComponent);
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector('.badge-EnProgreso');
+    expect(badge).toBeTruthy();
+    expect(badge.textContent?.trim()).toBe('En progreso');
   });
 
   it('should call store.setQuery with page+1 on nextPage', () => {
