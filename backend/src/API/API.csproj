@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
+    <ASPNETCORE_URLS>http://localhost:5000</ASPNETCORE_URLS>
   </PropertyGroup>
 
   <ItemGroup>
