@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Component, OnInit, inject, input } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { TaskStore } from '../../../core/stores/task.store';
 
@@ -95,13 +95,13 @@ import { TaskStore } from '../../../core/stores/task.store';
 })
 export class TaskDetailComponent implements OnInit {
   store = inject(TaskStore);
-  private route = inject(ActivatedRoute);
   private router = inject(Router);
 
+  id = input<number>();
+
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!isNaN(id)) {
-      this.store.loadTask(id);
+    if (this.id()) {
+      this.store.loadTask(this.id()!);
     } else {
       this.router.navigate(['/tasks']);
     }

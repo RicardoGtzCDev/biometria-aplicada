@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, input, effect } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TaskStore } from '../../../core/stores/task.store';
 import { TaskState } from '../../../shared/models/task.model';
 
@@ -103,15 +103,14 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
 })
 export class TaskFormComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private route = inject(ActivatedRoute);
   private router = inject(Router);
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
   isEdit = input<boolean>(false);
+  id = input<number>();
   submitting = false;
   errorMessage = '';
-  private taskId: number | null = null;
 
   form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -121,16 +120,13 @@ export class TaskFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const editMode = this.route.snapshot.data['isEdit'];
-
-    if (editMode) {
-      this.taskId = +(this.route.snapshot.paramMap.get('id') ?? 0);
-      this.store.loadTask(this.taskId);
+    if (this.isEdit() && this.id()) {
+      this.store.loadTask(this.id()!);
 
       // Patch form once selectedTask is loaded
       effect(() => {
         const task = this.store.selectedTask();
-        if (task && task.id === this.taskId) {
+        if (task && task.id === this.id()) {
           this.form.patchValue({
             title: task.title,
             description: task.description ?? '',
@@ -155,8 +151,8 @@ export class TaskFormComponent implements OnInit {
       ...(this.isEdit() ? { status: val.status as TaskState } : {}),
     };
 
-    if (this.isEdit() && this.taskId) {
-      this.store.update({ id: this.taskId, dto: payload });
+    if (this.isEdit() && this.id()) {
+      this.store.update({ id: this.id()!, dto: payload });
     } else {
       this.store.create(payload);
     }
