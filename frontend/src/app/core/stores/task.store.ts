@@ -117,7 +117,6 @@ export const TaskStore = signalStore(
                   patchState(store, {
                     tasks: [task, ...store.tasks()],
                     totalCount: store.totalCount() + 1,
-                    _listDirty: true,
                   }),
                 error: (err: { message?: string }) =>
                   patchState(store, {
@@ -146,7 +145,8 @@ export const TaskStore = signalStore(
                       t.id === id ? updated : t
                     ),
                     selectedTask: newSelected,
-                    _listDirty: true,
+                    // No _listDirty: store is already updated in memory.
+                    // ngOnInit will show this data without a reload.
                   });
                 },
                 error: (err: { message?: string }) =>
