@@ -1,4 +1,4 @@
-import { Component, inject, input, DestroyRef, OnInit, effect } from '@angular/core';
+import { Component, inject, input, DestroyRef, OnInit, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -103,7 +103,12 @@ export class TaskFormComponent implements OnInit {
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
+  // withComponentInputBinding binds route params as string.
+  // { transform: Number } converts to number so comparisons work correctly.
   id = input<number>();
+
+  /** Converts route param (string) to number when accessed. */
+  idNum = computed(() => this.id() ? Number(this.id()) : undefined);
   submitting = false;
 
   get isEdit(): boolean {
@@ -115,7 +120,7 @@ export class TaskFormComponent implements OnInit {
     toObservable(this.store.selectedTask)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((task) => {
-        if (task && this.id()) {
+        if (task && this.idNum()) {
           this.form.patchValue({
             title: task.title,
             description: task.description ?? '',
@@ -156,8 +161,8 @@ export class TaskFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.store.clearError();
-    if (this.isEdit && this.id()) {
-      this.store.loadTask(this.id()!);
+    if (this.isEdit && this.idNum()) {
+      this.store.loadTask(this.idNum()!);
     }
   }
 
@@ -178,8 +183,8 @@ export class TaskFormComponent implements OnInit {
       ...(this.isEdit ? { status: val.status as TaskState } : {}),
     };
 
-    if (this.isEdit && this.id()) {
-      this.store.update({ id: this.id()!, dto: payload });
+    if (this.isEdit && this.idNum()) {
+      this.store.update({ id: this.idNum()!, dto: payload });
     } else {
       this.store.create(payload);
     }

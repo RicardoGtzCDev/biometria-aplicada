@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, input, computed, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -99,12 +99,17 @@ export class TaskDetailComponent implements OnInit {
       });
   }
 
+  // withComponentInputBinding binds route params as string.
+  // { transform: Number } converts to number so comparisons work correctly.
   id = input<number>();
+
+  /** Converts route param (string) to number when accessed. */
+  idNum = computed(() => this.id() ? Number(this.id()) : undefined);
 
   ngOnInit(): void {
     this.store.clearError();
-    if (this.id()) {
-      this.store.loadTask(this.id()!);
+    if (this.idNum()) {
+      this.store.loadTask(this.idNum()!);
     } else {
       this.router.navigate(['/tasks']);
     }

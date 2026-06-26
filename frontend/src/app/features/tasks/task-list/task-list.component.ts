@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -84,7 +84,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
             </tr>
           </thead>
           <tbody>
-            @for (task of store.tasks(); track $index) {
+            @for (task of store.tasks(); track task) {
               <tr>
                 <td class="task-title-cell">
                   <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
@@ -157,6 +157,10 @@ export class TaskListComponent implements OnInit {
       .subscribe((err) => {
         if (err) this.msg.error(err);
       });
+
+    effect(() => {
+      console.log('effect',this.store.tasks());
+    });
   }
 
   ngOnInit(): void {
