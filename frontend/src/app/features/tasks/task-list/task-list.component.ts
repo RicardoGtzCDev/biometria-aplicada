@@ -47,7 +47,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
         }
       </select>
       <select formControlName="priority" (change)="onFilterChange()">
-        <option [value]="null">Prioridad: todas</option>
+        <option value="">Prioridad: todas</option>
         <option [value]="1">1 (Alta)</option>
         <option [value]="2">2</option>
         <option [value]="3">3</option>
@@ -180,6 +180,7 @@ export class TaskListComponent implements OnInit {
     this.store.clearError();
     const val = this.filterForm.value;
     const query = cleanFalsy({ page: 1, ...val });
+    console.log(query);
     this.store.setQuery(query as any);
     this.store.loadTasks(this.store.query());
   }
