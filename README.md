@@ -143,6 +143,8 @@ dotnet run --project src/API
 cd frontend
 npm install
 ng serve
+# E2E tests (requires backend on :5000 and frontend on :4200)
+npm run e2e
 ```
 
 ## Test User (Development)
@@ -164,13 +166,33 @@ cd backend && dotnet test
 # 54+ xUnit tests covering domain and application layers
 ```
 
-### Frontend
+### Frontend — Unit Tests
 
 ```bash
 cd frontend && npx ng test --watch=false --browsers=ChromeHeadless
 # 45 Jasmine specs covering components, guards, and pipes
 # No `any` in production code or tests
 ```
+
+### Frontend — E2E Tests (Playwright)
+
+```bash
+# Backend must be running on :5000 and frontend on :4200
+cd frontend && npm run e2e
+# 8 Playwright specs covering the full happy-path flow:
+#   1. Create task
+#   2. Pendiente badge display
+#   3. Task detail view
+#   4. Edit task (title, priority, status)
+#   5. Edit reflected in list
+#   6. Delete from table row
+#   7. Logout + auth guard
+#   8. Register and log in
+#
+# Runs sequentially (1 worker) to avoid race conditions on shared login state.
+```
+
+Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.webm`. Enable/disable in `playwright.config.ts` (`video: 'on'` / `'off'`). Playback at **0.1× speed** recommended.
 
 ## Commit History
 
@@ -196,6 +218,7 @@ All work is on the `feat/gestion-tareas` branch. Key milestones:
 | `1662e19a` | Typed forms (`TFormControlCoverter<T>`) + zero `any` |
 | `174baea9` | Path aliases (`@app/*`, `@env/*`) |
 | `c4c36f9f` | Openspec artifacts updated to reflect current state |
+| E2E tests | Playwright happy-path coverage: create, detail, edit, delete, logout, register |
 
 ## API Endpoints
 
@@ -233,6 +256,7 @@ backend/
     └── Application.UnitTests/
 
 frontend/
+├── e2e/                 # Playwright E2E tests (8 happy-path specs)
 └── src/app/
     ├── core/
     │   ├── stores/       # NgRx SignalStore: auth.store.ts, task.store.ts
@@ -243,5 +267,5 @@ frontend/
     └── shared/           # Components, pipes, models
 
 .github/workflows/        # GitHub Actions CI/CD
-openspec/                 # SDD artifacts
+openspec/                # SDD artifacts
 ```

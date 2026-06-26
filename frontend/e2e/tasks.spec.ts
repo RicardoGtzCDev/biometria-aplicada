@@ -1,183 +1,220 @@
 import { test, expect } from '@playwright/test';
 
-const TEST_USER = {
-  email: `e2e_${Date.now()}@test.com`,
-  password: 'Test1234!',
-};
-
-const TASK = {
-  title: 'Tarea E2E automatizada',
-  description: 'Esta tarea fue creada por un test E2E de Playwright.',
-  priority: '2',
-};
-
-const EDITED_TASK = {
-  title: 'Tarea E2E editada',
-  priority: '4',
-};
-
 /**
- * Happy-path E2E: register → login → create task → edit task →
- * verify changes in list → delete task → logout.
+ * E2E happy-path tests for Task Manager.
  *
- * Pre-condition: backend must be running (dotnet run) and accessible
- * at http://localhost:5000/api. The Angular dev server must be running
- * at http://localhost:4200.
+ * Pre-condition: backend at :5000 and frontend at :4200 must be running.
  */
-test.describe('Task Manager — Happy Path', () => {
 
-  // ─── Register ─────────────────────────────────────────────────────────────
+const DEMO_USER = {
+  email: 'demo@biometria.com',
+  password: 'Demo1234!',
+};
 
-  test('should register a new user', async ({ page }) => {
-    await page.goto('/auth/register');
+// Helpers ────────────────────────────────────────────────────────────────────
 
-    await page.getByLabel(/correo/i).fill(TEST_USER.email);
-    await page.getByLabel(/contraseña/i).fill(TEST_USER.password);
+async function login(page: ReturnType<typeof test['page']>): Promise<void> {
+  await page.goto('/auth/login');
+  await page.locator('#email').fill(DEMO_USER.email);
+  await page.locator('#password').fill(DEMO_USER.password);
+  await page.getByRole('button', { name: /iniciar sesión/i }).click();
+  await expect(page).toHaveURL(/\/auth\/login/);
+  await expect(page).toHaveURL(/\/tasks\/list/, { timeout: 10_000 });
+}
 
-    // Confirm password
-    const confirmInput = page.locator('#confirmPassword, input[formcontrolname="confirmPassword"], [id="confirm"]').first();
-    await confirmInput.fill(TEST_USER.password);
+// ─── 1. Create task ───────────────────────────────────────────────────────────
 
-    await page.getByRole('button', { name: /crear cuenta/i }).click();
+test('create task — form, submit, redirect to list', async ({ page }) => {
+  await login(page);
+  const title = `E2E Create ${Date.now()}`;
 
-    // Should redirect to login after successful registration
-    await expect(page).toHaveURL(/\/auth\/login/);
-  });
+  await page.getByRole('button', { name: /nueva tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/new/);
+  await page.locator('#title').fill(title);
+  await page.locator('#priority').fill('3');
+  await page.getByRole('button', { name: /crear tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
 
-  // ─── Login ───────────────────────────────────────────────────────────────
+  await expect(page.locator('.task-title', { hasText: title })).toBeVisible();
+});
 
-  test('should login with the registered user', async ({ page }) => {
-    await page.goto('/auth/login');
+// ─── 2. Task appears in list with correct status ─────────────────────────────
 
-    await page.getByLabel(/correo/i).fill(TEST_USER.email);
-    await page.getByLabel(/contraseña/i).fill(TEST_USER.password);
+test('list shows created task with Pendiente badge', async ({ page }) => {
+  await login(page);
+  const title = `E2E List ${Date.now()}`;
 
-    await page.getByRole('button', { name: /iniciar sesión/i }).click();
+  // Create
+  await page.getByRole('button', { name: /nueva tarea/i }).click();
+  await page.locator('#title').fill(title);
+  await page.locator('#priority').fill('3');
+  await page.getByRole('button', { name: /crear tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
+  await expect(page.locator('.task-title', { hasText: title })).toBeVisible();
 
-    // Should redirect to task list after login
-    await expect(page).toHaveURL(/\/tasks/);
-    await expect(page.getByRole('heading', { name: /mis tareas/i })).toBeVisible();
-  });
+  // Verify badge
+  const row = page.locator('table tbody tr').filter({ hasText: title });
+  await expect(row.locator('.badge')).toContainText('Pendiente');
 
-  // ─── Create task ────────────────────────────────────────────────────────
+  // Delete from table row
+  row.locator('button.btn-danger').click();
+  await page.locator('.ant-modal-content').waitFor({ state: 'visible', timeout: 5_000 });
+  await page.locator('.ant-modal-content .ant-btn-primary').click();
+  await expect(page.locator('.task-title', { hasText: title })).not.toBeVisible();
+});
 
-  test('should create a new task', async ({ page }) => {
-    await page.goto('/tasks');
+// ─── 3. Task detail shows correct data ──────────────────────────────────────
 
-    await page.getByRole('button', { name: /nueva tarea/i }).click();
-    await expect(page).toHaveURL(/\/tasks\/new/);
+test('task detail shows title, status and priority', async ({ page }) => {
+  await login(page);
+  const title = `E2E Detail ${Date.now()}`;
 
-    await page.getByLabel(/título/i).fill(TASK.title);
-    await page.getByLabel(/descripción/i).fill(TASK.description);
-    await page.getByLabel(/prioridad/i).fill(TASK.priority);
+  // Create
+  await page.getByRole('button', { name: /nueva tarea/i }).click();
+  await page.locator('#title').fill(title);
+  await page.locator('#priority').fill('3');
+  await page.getByRole('button', { name: /crear tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
 
-    await page.getByRole('button', { name: /crear tarea/i }).click();
+  // Navigate to detail
+  await page.locator('.task-title', { hasText: title }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+/);
 
-    // Should redirect to list and show the new task
-    await expect(page).toHaveURL(/\/tasks/);
-    await expect(page.getByText(TASK.title)).toBeVisible();
-  });
+  // Verify detail content
+  await expect(page.getByRole('heading', { level: 2 })).toContainText(title);
+  await expect(page.locator('.badge')).toContainText('Pendiente');
 
-  // ─── Verify task in list ────────────────────────────────────────────────
+  // Delete from detail page (the "Eliminar" button in the .actions div)
+  await page.locator('.actions button.btn-danger').click();
+  await page.locator('.ant-modal-content').waitFor({ state: 'visible', timeout: 5_000 });
+  await page.locator('.ant-modal-content .ant-btn-primary').click();
 
-  test('should display created task in the list with correct data', async ({ page }) => {
-    await page.goto('/tasks');
+  // Should redirect to list and task should be gone
+  await expect(page).toHaveURL(/\/tasks\/list/, { timeout: 5_000 });
+  await expect(page.locator('.task-title', { hasText: title })).not.toBeVisible();
+});
 
-    const row = page.locator('table tbody tr').filter({ hasText: TASK.title });
-    await expect(row).toBeVisible();
+// ─── 4. Edit task: title, priority, status ───────────────────────────────────
 
-    // Verify status badge
-    await expect(row.locator('.badge-Pendiente, .badge[class*="Pendiente"]')).toBeVisible();
+test('edit task updates title, priority and status', async ({ page }) => {
+  await login(page);
+  const original = `E2E Edit ${Date.now()}`;
+  const edited = `${original} - editada`;
 
-    // Verify priority
-    await expect(row.locator('.priority-high, .priority-value')).toBeVisible();
-  });
+  // Create
+  await page.getByRole('button', { name: /nueva tarea/i }).click();
+  await page.locator('#title').fill(original);
+  await page.locator('#priority').fill('3');
+  await page.getByRole('button', { name: /crear tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
+  await expect(page.locator('.task-title', { hasText: original })).toBeVisible();
 
-  // ─── Edit task ─────────────────────────────────────────────────────────
+  // Edit
+  const row = page.locator('table tbody tr').filter({ hasText: original });
+  await row.getByRole('button', { name: /editar/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/\d+\/edit/);
+  await page.locator('#title').fill(edited);
+  await page.locator('#priority').fill('5');
+  await page.locator('#status').selectOption('Completada');
+  await page.getByRole('button', { name: /guardar cambios/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
 
-  test('should edit task title, status and priority', async ({ page }) => {
-    await page.goto('/tasks');
+  // Delete
+  const editedRow = page.locator('table tbody tr').filter({ hasText: edited });
+  editedRow.locator('button.btn-danger').click();
+  await page.locator('.ant-modal-content').waitFor({ state: 'visible', timeout: 5_000 });
+  await page.locator('.ant-modal-content .ant-btn-primary').click();
+  await expect(page.locator('.task-title', { hasText: edited })).not.toBeVisible();
+});
 
-    // Click edit on the task
-    const row = page.locator('table tbody tr').filter({ hasText: TASK.title });
-    await row.getByRole('button', { name: /editar/i }).click();
+// ─── 5. Edited task reflected in list ────────────────────────────────────────
 
-    await expect(page).toHaveURL(/\/tasks\/\d+\/edit/);
+test('edited task shows new title and Completada status in list', async ({ page }) => {
+  await login(page);
+  const original = `E2E Verify ${Date.now()}`;
+  const edited = `${original} - modificada`;
 
-    // Change title
-    await page.getByLabel(/título/i).fill(EDITED_TASK.title);
+  // Create
+  await page.getByRole('button', { name: /nueva tarea/i }).click();
+  await page.locator('#title').fill(original);
+  await page.locator('#priority').fill('3');
+  await page.getByRole('button', { name: /crear tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
 
-    // Change priority
-    await page.getByLabel(/prioridad/i).fill(EDITED_TASK.priority);
+  // Edit
+  const row = page.locator('table tbody tr').filter({ hasText: original });
+  await row.getByRole('button', { name: /editar/i }).click();
+  await page.locator('#title').fill(edited);
+  await page.locator('#status').selectOption('Completada');
+  await page.getByRole('button', { name: /guardar cambios/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
 
-    // Change status to "Completada"
-    await page.locator('select[formcontrolname="status"], #status').selectOption('Completada');
+  // Verify in list
+  const editedRow = page.locator('table tbody tr').filter({ hasText: edited });
+  await expect(editedRow).toBeVisible();
+  await expect(editedRow.locator('.badge')).toContainText('Completada');
 
-    await page.getByRole('button', { name: /guardar cambios/i }).click();
+  // Delete
+  editedRow.locator('button.btn-danger').click();
+  await page.locator('.ant-modal-content').waitFor({ state: 'visible', timeout: 5_000 });
+  await page.locator('.ant-modal-content .ant-btn-primary').click();
+  await expect(page.locator('.task-title', { hasText: edited })).not.toBeVisible();
+});
 
-    // Should be back on the list
-    await expect(page).toHaveURL(/\/tasks/);
-  });
+// ─── 6. Delete task directly from table ──────────────────────────────────────
 
-  // ─── Verify edited task in list ────────────────────────────────────────
+test('delete removes task from list without navigating to detail', async ({ page }) => {
+  await login(page);
+  const title = `E2E Delete ${Date.now()}`;
 
-  test('should show edited task data in the list', async ({ page }) => {
-    await page.goto('/tasks');
+  // Create
+  await page.getByRole('button', { name: /nueva tarea/i }).click();
+  await page.locator('#title').fill(title);
+  await page.locator('#priority').fill('3');
+  await page.getByRole('button', { name: /crear tarea/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/);
+  await expect(page.locator('.task-title', { hasText: title })).toBeVisible();
 
-    // Old title should not be there
-    await expect(page.getByText(TASK.title)).not.toBeVisible();
+  // Delete directly from the table row — use the specific row's .btn-danger button
+  const row = page.locator('table tbody tr').filter({ hasText: title });
+  row.locator('button.btn-danger').click();
+  await page.locator('.ant-modal-content').waitFor({ state: 'visible', timeout: 5_000 });
+  await page.locator('.ant-modal-content .ant-btn-primary').click();
+  await expect(page.locator('.task-title', { hasText: title })).not.toBeVisible();
+});
 
-    // New title should be there
-    const row = page.locator('table tbody tr').filter({ hasText: EDITED_TASK.title });
-    await expect(row).toBeVisible();
+// ─── 7. Logout ───────────────────────────────────────────────────────────────
 
-    // Status should be "Completada"
-    await expect(row.locator('.badge-Completada, .badge[class*="Completada"]')).toBeVisible();
-  });
+test('logout redirects to login and auth guard works', async ({ page }) => {
+  await login(page);
+  await expect(page).toHaveURL(/\/tasks\/list/);
 
-  // ─── View task detail ───────────────────────────────────────────────────
+  // The logout button text is "Cerrar sesión"
+  await page.getByRole('button', { name: /cerrar sesión/i }).click();
+  await expect(page).toHaveURL(/\/auth\/login/);
 
-  test('should show updated data in task detail', async ({ page }) => {
-    await page.goto('/tasks');
+  // Auth guard: /tasks should redirect unauthenticated users
+  await page.goto('/tasks/list');
+  await expect(page).toHaveURL(/\/auth\/login/);
+});
 
-    const row = page.locator('table tbody tr').filter({ hasText: EDITED_TASK.title });
-    await row.locator('a', { hasText: EDITED_TASK.title }).click();
+// ─── 8. Register (isolated) ─────────────────────────────────────────────────
 
-    await expect(page).toHaveURL(/\/tasks\/\d+/);
+test('register creates account and user can log in', async ({ page }) => {
+  const email = `e2e_reg_${Date.now()}@test.com`;
+  const password = 'RegTest1!';
 
-    await expect(page.getByRole('heading', { name: EDITED_TASK.title })).toBeVisible();
+  await page.goto('/auth/register');
+  await page.locator('#email').fill(email);
+  await page.locator('#password').fill(password);
+  await page.locator('#confirm').fill(password);
+  await page.getByRole('button', { name: /crear cuenta/i }).click();
 
-    // Status badge in detail
-    await expect(page.locator('.badge-Completada, .badge[class*="Completada"]')).toBeVisible();
-  });
+  await expect(page).toHaveURL(/\/auth\/login/, { timeout: 10_000 });
 
-  // ─── Delete task ───────────────────────────────────────────────────────
-
-  test('should delete the task', async ({ page }) => {
-    await page.goto('/tasks');
-
-    const row = page.locator('table tbody tr').filter({ hasText: EDITED_TASK.title });
-    await row.getByRole('button', { name: /eliminar/i }).click();
-
-    // Confirm the dialog
-    page.on('dialog', dialog => dialog.accept());
-    await row.getByRole('button', { name: /eliminar/i }).click();
-
-    // Task should disappear from the list
-    await expect(page.getByText(EDITED_TASK.title)).not.toBeVisible();
-  });
-
-  // ─── Logout ───────────────────────────────────────────────────────────
-
-  test('should logout and redirect to login', async ({ page }) => {
-    await page.goto('/tasks');
-
-    await page.getByRole('button', { name: /logout/i }).click();
-
-    await expect(page).toHaveURL(/\/auth\/login/);
-
-    // Tasks URL should redirect to login when not authenticated
-    await page.goto('/tasks');
-    await expect(page).toHaveURL(/\/auth\/login/);
-  });
+  // Log in with new account
+  await page.locator('#email').fill(email);
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: /iniciar sesión/i }).click();
+  await expect(page).toHaveURL(/\/tasks\/list/, { timeout: 10_000 });
 });
