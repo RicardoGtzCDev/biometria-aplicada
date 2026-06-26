@@ -47,7 +47,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
         }
       </select>
       <select formControlName="priority" (change)="onFilterChange()">
-        <option value="">Prioridad: todas</option>
+        <option [value]="''">Prioridad: todas</option>
         <option [value]="1">1 (Alta)</option>
         <option [value]="2">2</option>
         <option [value]="3">3</option>
@@ -142,7 +142,7 @@ export class TaskListComponent implements OnInit {
   filterForm = this.fb.group({
     title: [''],
     status: [''],
-    priority: [null as number | null],
+    priority: [''],
   });
 
   constructor() {
