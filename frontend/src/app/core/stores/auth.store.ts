@@ -108,7 +108,7 @@ export const AuthStore = signalStore(
       ),
 
       logout(): void {
-        patchState(store, { currentUser: null });
+        patchState(store, { currentUser: null, error: null });
         router.navigate(['/auth/login']);
       },
 
