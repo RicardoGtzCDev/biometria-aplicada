@@ -30,6 +30,9 @@ describe('TaskDetailComponent', () => {
   const mockModal = {
     confirm: jasmine.createSpy('confirm'),
   };
+  const mockMsg = {
+    error: jasmine.createSpy('error'),
+  };
 
   beforeEach(async () => {
     deleteSpy = jasmine.createSpy('delete');
@@ -48,8 +51,10 @@ describe('TaskDetailComponent', () => {
           useValue: {
             selectedTask: selectedTaskSignal.asReadonly(),
             loading: loadingSignal.asReadonly(),
+            error: signal<string | null>(null),
             loadTask: jasmine.createSpy('loadTask'),
             delete: deleteSpy,
+            clearError: jasmine.createSpy('clearError'),
           },
         },
         {
@@ -57,6 +62,7 @@ describe('TaskDetailComponent', () => {
           useValue: { snapshot: { paramMap: { get: () => '1' } } },
         },
         { provide: NzModalService, useValue: mockModal },
+        { provide: 'NzMessageService', useValue: mockMsg },
       ],
     }).compileComponents();
 

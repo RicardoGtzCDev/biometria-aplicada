@@ -1,8 +1,11 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
@@ -130,6 +133,8 @@ export class TaskListComponent implements OnInit {
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private modal = inject(NzModalService);
+  private msg = inject(NzMessageService);
+  private destroyRef = inject(DestroyRef);
 
   statusOptions = STATUS_OPTIONS;
 
@@ -139,11 +144,21 @@ export class TaskListComponent implements OnInit {
     priority: [null as number | null],
   });
 
+  constructor() {
+    // Show toast when store reports an error
+    toObservable(this.store.error)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((err) => {
+        if (err) this.msg.error(err);
+      });
+  }
+
   ngOnInit(): void {
     if (!this.authStore.isAuthenticated()) {
       this.router.navigate(['/auth/login']);
       return;
     }
+    this.store.clearError();
     this.store.loadTasks(this.store.query());
   }
 
@@ -162,6 +177,7 @@ export class TaskListComponent implements OnInit {
   }
 
   onFilterChange(): void {
+    this.store.clearError();
     const val = this.filterForm.value;
     this.store.setQuery({
       page: 1,

@@ -62,17 +62,21 @@ export const TaskStore = signalStore(
         pipe(
           distinctUntilChanged((a, b) => isEqual(a, b)),
           switchMap((q) => {
-            patchState(store, { loading: true });
+            patchState(store, { loading: true, error: null });
             return taskService.getAll(q).pipe(
-              tap({
+              tapResponse({
                 next: (res) =>
                   patchState(store, {
                     tasks: res.items,
                     totalCount: res.totalCount,
                     loading: false,
                   }),
-                error: () =>
-                  patchState(store, { tasks: [], loading: false }),
+                error: (err: { message?: string }) =>
+                  patchState(store, {
+                    tasks: [],
+                    loading: false,
+                    error: err?.message ?? 'Error al cargar las tareas',
+                  }),
               })
             );
           })
@@ -82,14 +86,17 @@ export const TaskStore = signalStore(
       loadTask: rxMethod<number>(
         pipe(
           switchMap((id) => {
-            patchState(store, { loading: true });
+            patchState(store, { loading: true, error: null });
             return taskService.getById(id).pipe(
-              tap({
-                next: (task) => {
-                  patchState(store, { selectedTask: task, loading: false });
-                },
-                error: () =>
-                  patchState(store, { selectedTask: null, loading: false }),
+              tapResponse({
+                next: (task) =>
+                  patchState(store, { selectedTask: task, loading: false }),
+                error: (err: { message?: string }) =>
+                  patchState(store, {
+                    selectedTask: null,
+                    loading: false,
+                    error: err?.message ?? 'Tarea no encontrada',
+                  }),
               })
             );
           })
@@ -148,18 +155,22 @@ export const TaskStore = signalStore(
 
       delete: rxMethod<number>(
         pipe(
-          switchMap((id) =>
-            taskService.delete(id).pipe(
-              tap({
+          switchMap((id) => {
+            patchState(store, { error: null });
+            return taskService.delete(id).pipe(
+              tapResponse({
                 next: () =>
                   patchState(store, {
                     tasks: store.tasks().filter((t) => t.id !== id),
                     totalCount: store.totalCount() - 1,
                   }),
-                error: () => {},
+                error: (err: { message?: string }) =>
+                  patchState(store, {
+                    error: err?.message ?? 'Error al eliminar la tarea',
+                  }),
               })
-            )
-          )
+            );
+          })
         )
       ),
 

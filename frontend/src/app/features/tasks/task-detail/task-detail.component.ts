@@ -1,7 +1,10 @@
-import { Component, OnInit, inject, input } from '@angular/core';
+import { Component, OnInit, inject, input, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
 
 @Component({
@@ -81,10 +84,24 @@ export class TaskDetailComponent implements OnInit {
   store = inject(TaskStore);
   private router = inject(Router);
   private modal = inject(NzModalService);
+  private msg = inject(NzMessageService);
+  private destroyRef = inject(DestroyRef);
+
+  constructor() {
+    toObservable(this.store.error)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((err) => {
+        if (err) {
+          this.msg.error(err);
+          this.router.navigate(['/tasks']);
+        }
+      });
+  }
 
   id = input<number>();
 
   ngOnInit(): void {
+    this.store.clearError();
     if (this.id()) {
       this.store.loadTask(this.id()!);
     } else {

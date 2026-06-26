@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { TaskListComponent } from './task-list.component';
 import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzMessageService } from 'ng-zorro-antd/message';
 import { TaskStore } from '../../../core/stores/task.store';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
@@ -34,6 +35,8 @@ describe('TaskListComponent', () => {
     loadTasks: jasmine.createSpy('loadTasks'),
     setQuery: jasmine.createSpy('setQuery'),
     delete: jasmine.createSpy('delete'),
+    clearError: jasmine.createSpy('clearError'),
+    error: signal<string | null>(null),
   };
 
   const mockAuthStore = {
@@ -42,6 +45,9 @@ describe('TaskListComponent', () => {
 
   const mockModal = {
     confirm: jasmine.createSpy('confirm'),
+  };
+  const mockMsg = {
+    error: jasmine.createSpy('error'),
   };
 
   beforeEach(async () => {
@@ -59,6 +65,7 @@ describe('TaskListComponent', () => {
         { provide: TaskStore, useValue: mockTaskStore },
         { provide: AuthStore, useValue: mockAuthStore },
         { provide: NzModalService, useValue: mockModal },
+        { provide: NzMessageService, useValue: mockMsg },
       ],
     }).compileComponents();
 
