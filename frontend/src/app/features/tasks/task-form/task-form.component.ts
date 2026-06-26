@@ -1,8 +1,8 @@
-import { Component, OnInit, OnDestroy, inject, input } from '@angular/core';
+import { Component, inject, input, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { TaskStore } from '../../../core/stores/task.store';
 import { TaskState } from '../../../shared/models/task.model';
 
@@ -103,9 +103,10 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
     }
   `],
 })
-export class TaskFormComponent implements OnInit, OnDestroy {
+export class TaskFormComponent {
   private fb = inject(FormBuilder);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
@@ -113,7 +114,22 @@ export class TaskFormComponent implements OnInit, OnDestroy {
   id = input<number>();
   submitting = false;
   errorMessage = '';
-  private sub: Subscription | null = null;
+
+  constructor() {
+    // toObservable requires injection context — constructor is valid
+    toObservable(this.store.selectedTask)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((task) => {
+        if (task && this.id() && task.id === this.id()) {
+          this.form.patchValue({
+            title: task.title,
+            description: task.description ?? '',
+            priority: task.priority,
+            status: task.status,
+          });
+        }
+      });
+  }
 
   form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(200)]],
@@ -125,23 +141,7 @@ export class TaskFormComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.isEdit() && this.id()) {
       this.store.loadTask(this.id()!);
-
-      // Subscribe to selectedTask and patch form when data arrives
-      this.sub = toObservable(this.store.selectedTask).subscribe((task) => {
-        if (task && task.id === this.id()) {
-          this.form.patchValue({
-            title: task.title,
-            description: task.description ?? '',
-            priority: task.priority,
-            status: task.status,
-          });
-        }
-      });
     }
-  }
-
-  ngOnDestroy(): void {
-    this.sub?.unsubscribe();
   }
 
   onSubmit(): void {
