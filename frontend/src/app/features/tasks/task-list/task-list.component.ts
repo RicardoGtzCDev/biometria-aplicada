@@ -84,7 +84,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
             </tr>
           </thead>
           <tbody>
-            @for (task of store.tasks(); track task.id) {
+            @for (task of store.tasks(); track $index) {
               <tr>
                 <td class="task-title-cell">
                   <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
