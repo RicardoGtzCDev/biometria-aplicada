@@ -1,8 +1,7 @@
-import { computed, effect, inject } from '@angular/core';
+import { effect, inject } from '@angular/core';
 import {
   signalStore,
   withState,
-  withComputed,
   withMethods,
   withHooks,
   patchState,
@@ -56,12 +55,6 @@ function extractUserFromToken(token: string): User {
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
-  withComputed((store) => ({
-    isAuthenticated: computed(() => store.isAuthenticated),
-    loading: computed(() => store.loading),
-    error: computed(() => store.error),
-    currentUser: computed(() => store.currentUser),
-  })),
   withMethods((store) => {
     const authService = inject(AuthService);
     const router = inject(Router);

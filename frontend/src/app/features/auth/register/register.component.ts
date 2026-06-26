@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../core/stores/auth.store';
@@ -104,9 +104,13 @@ const OWASP_PASSWORD =
     p { text-align: center; margin-top: 1rem; font-size: 0.9rem; }
   `],
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   private fb = inject(FormBuilder);
   store = inject(AuthStore);
+
+  ngOnInit(): void {
+    this.store.clearError();
+  }
 
   form = this.fb.group(
     {
