@@ -21,7 +21,7 @@ export class TaskService {
 
     if (query.title) params = params.set('title', query.title);
     if (query.status) params = params.set('status', query.status);
-    if (query.priority > 0) params = params.set('priority', query.priority);
+    if (query.priority) params = params.set('priority', query.priority);
 
     return this.http.get<PagedResult<Task>>(`${environment.apiUrl}/tasks`, { params });
   }

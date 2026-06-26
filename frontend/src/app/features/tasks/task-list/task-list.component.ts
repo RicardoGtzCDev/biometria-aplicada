@@ -179,12 +179,11 @@ export class TaskListComponent implements OnInit {
   onFilterChange(): void {
     this.store.clearError();
     const val = this.filterForm.value;
-    this.store.setQuery({
-      page: 1,
-      title: val.title || undefined,
-      status: val.status || undefined,
-      priority: val.priority ?? undefined,
-    });
+    const query: Record<string, any> = { page: 1 };
+    if (val.title) query['title'] = val.title;
+    if (val.status) query['status'] = val.status;
+    if (val.priority) query['priority'] = val.priority;
+    this.store.setQuery(query as any);
     this.store.loadTasks(this.store.query());
   }
 
