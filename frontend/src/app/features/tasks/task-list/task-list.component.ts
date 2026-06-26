@@ -189,7 +189,6 @@ export class TaskListComponent implements OnInit {
     if (current > 1) {
       this.store.setQuery({ page: current - 1 });
       this.store.loadTasks(this.store.query());
-      console.log('prev', this.store.query());
     }
   }
 
@@ -199,7 +198,6 @@ export class TaskListComponent implements OnInit {
     if (current < total) {
       this.store.setQuery({ page: current + 1 });
       this.store.loadTasks(this.store.query());
-      console.log('next', this.store.query());
     }
   }
 
