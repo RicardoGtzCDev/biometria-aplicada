@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { TaskStore } from '../../../core/stores/task.store';
@@ -7,7 +7,7 @@ import { TaskStore } from '../../../core/stores/task.store';
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [DatePipe],
   template: `
     @if (store.loading()) {
       <div class="card" style="text-align:center; padding:2rem; color:var(--color-text-muted)">
@@ -21,7 +21,7 @@ import { TaskStore } from '../../../core/stores/task.store';
           <line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
         <p>Tarea no encontrada.</p>
-        <a routerLink="/tasks" class="link">Volver al listado</a>
+        <button class="btn-secondary" (click)="goBack()">Volver al listado</button>
       </div>
     } @else {
       <div class="card">
@@ -57,16 +57,13 @@ import { TaskStore } from '../../../core/stores/task.store';
         }
 
         <div class="actions">
-          <a
-            [routerLink]="['/tasks', store.selectedTask()!.id, 'edit']"
-            class="btn-primary btn-sm"
-          >
+          <button class="btn-primary btn-sm" (click)="goToEdit()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
             </svg>
             Editar
-          </a>
+          </button>
           <button class="btn-danger btn-sm" (click)="deleteTask()">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"/>
@@ -74,7 +71,7 @@ import { TaskStore } from '../../../core/stores/task.store';
             </svg>
             Eliminar
           </button>
-          <a routerLink="/tasks" class="btn-secondary btn-sm">Volver</a>
+          <button class="btn-secondary btn-sm" (click)="goBack()">Volver</button>
         </div>
       </div>
     }
@@ -93,6 +90,15 @@ export class TaskDetailComponent implements OnInit {
     } else {
       this.router.navigate(['/tasks']);
     }
+  }
+
+  goToEdit(): void {
+    const task = this.store.selectedTask();
+    if (task) this.router.navigate(['/tasks', task.id, 'edit']);
+  }
+
+  goBack(): void {
+    this.router.navigate(['/tasks']);
   }
 
   priorityClass(priority: number): string {

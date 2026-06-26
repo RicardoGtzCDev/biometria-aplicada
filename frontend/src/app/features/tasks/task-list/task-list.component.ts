@@ -21,13 +21,13 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
   template: `
     <div class="page-header">
       <h2>Mis tareas</h2>
-      <a routerLink="/tasks/new" class="btn-primary btn-sm">
+      <button class="btn-primary btn-sm" (click)="navigateToNew()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="12" y1="5" x2="12" y2="19"/>
           <line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
         Nueva tarea
-      </a>
+      </button>
     </div>
 
     <form [formGroup]="filterForm" class="filters">
@@ -63,7 +63,7 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
         </svg>
         <p>No hay tareas para mostrar.</p>
-        <a routerLink="/tasks/new" class="link">Creá tu primera tarea</a>
+        <button class="link" (click)="navigateToNew()">Creá tu primera tarea</button>
       </div>
     } @else {
       <div class="card" style="padding:0; overflow:hidden">
@@ -93,12 +93,8 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
                 </td>
                 <td>{{ task.createdAt | date: 'dd/MM/yyyy' }}</td>
                 <td>
-                  <a [routerLink]="['/tasks', task.id, 'edit']" class="btn-secondary btn-sm">
-                    Editar
-                  </a>
-                  <button class="btn-danger btn-sm" (click)="deleteTask(task)" style="margin-left:0.375rem">
-                    Eliminar
-                  </button>
+                  <button class="btn-secondary btn-sm" (click)="navigateToEdit(task.id)">Editar</button>
+                  <button class="btn-danger btn-sm" (click)="deleteTask(task)" style="margin-left:0.375rem">Eliminar</button>
                 </td>
               </tr>
             }
@@ -149,6 +145,14 @@ export class TaskListComponent implements OnInit {
       return;
     }
     this.store.loadTasks(this.store.query());
+  }
+
+  navigateToNew(): void {
+    this.router.navigate(['/tasks/new']);
+  }
+
+  navigateToEdit(id: number): void {
+    this.router.navigate(['/tasks', id, 'edit']);
   }
 
   priorityClass(priority: number): string {

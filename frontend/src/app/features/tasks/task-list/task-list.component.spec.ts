@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { TaskListComponent } from './task-list.component';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import { TaskStore } from '../../../core/stores/task.store';
 import { AuthStore } from '../../../core/stores/auth.store';
 import { Task } from '../../../shared/models/task.model';
@@ -39,6 +40,10 @@ describe('TaskListComponent', () => {
     isAuthenticated: () => true,
   };
 
+  const mockModal = {
+    confirm: jasmine.createSpy('confirm'),
+  };
+
   beforeEach(async () => {
     loadTasksSpy = mockTaskStore.loadTasks;
     setQuerySpy = mockTaskStore.setQuery;
@@ -53,6 +58,7 @@ describe('TaskListComponent', () => {
         provideRouter([]),
         { provide: TaskStore, useValue: mockTaskStore },
         { provide: AuthStore, useValue: mockAuthStore },
+        { provide: NzModalService, useValue: mockModal },
       ],
     }).compileComponents();
 
@@ -107,16 +113,20 @@ describe('TaskListComponent', () => {
   });
 
   it('should call store.delete with task id on deleteTask', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
     component.deleteTask(MOCK_TASK);
 
+    expect(mockModal.confirm).toHaveBeenCalledWith(jasmine.objectContaining({
+      nzTitle: '¿Eliminar tarea?',
+      nzOkText: 'Eliminar',
+      nzOkDanger: true,
+    }));
+    const onOk = mockModal.confirm.calls.mostRecent().args[0]['nzOnOk'];
+    onOk();
     expect(deleteSpy).toHaveBeenCalledWith(1);
   });
 
   it('should not call store.delete when user cancels confirm', () => {
-    spyOn(window, 'confirm').and.returnValue(false);
     component.deleteTask(MOCK_TASK);
-
     expect(deleteSpy).not.toHaveBeenCalled();
   });
 });
