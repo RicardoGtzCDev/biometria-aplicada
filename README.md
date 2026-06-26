@@ -194,32 +194,6 @@ cd frontend && npm run e2e
 
 Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.webm`. Enable/disable in `playwright.config.ts` (`video: 'on'` / `'off'`). Playback at **0.1× speed** recommended.
 
-## Commit History
-
-All work is on the `feat/gestion-tareas` branch. Key milestones:
-
-| Commit | Description |
-|--------|-------------|
-| `df7ae56f` | .NET 8 solution scaffold + Docker |
-| `27793d0f` | Domain layer (entities, enums, tests) |
-| `fee3f9ed` | Application DTOs + interfaces |
-| `e7984d6b` / `7169c072` | AuthService + TaskService with unit tests |
-| `8fa50a50` | Infrastructure (EF Core, repos, JWT, BCrypt) |
-| `aee63623` | API controllers + Swagger |
-| `aa91612c` | EF Core migrations |
-| `76d8d8e5` | GitHub Actions CI/CD pipeline |
-| `a1759b77` | Angular v20 scaffold |
-| `efcade1f` | Login + Register UI |
-| `dbf5b6a7` | Task CRUD UI |
-| `19cef662` | Docker compose + README |
-| `eda74df7` | SDD gestion-tareas complete (13 work units) |
-| `3db989f1` | NgRx SignalStore refactor (AuthStore + TaskStore) |
-| `e4b7ab0c` | NgRx SignalStore documentation update |
-| `1662e19a` | Typed forms (`TFormControlCoverter<T>`) + zero `any` |
-| `174baea9` | Path aliases (`@app/*`, `@env/*`) |
-| `c4c36f9f` | Openspec artifacts updated to reflect current state |
-| E2E tests | Playwright happy-path coverage: create, detail, edit, delete, logout, register |
-
 ## API Endpoints
 
 | Method | Path | Auth | Description |
