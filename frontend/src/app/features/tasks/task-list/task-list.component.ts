@@ -18,40 +18,54 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, DatePipe],
   template: `
-    <div class="container">
-      <div class="header">
-        <h2>Mis tareas</h2>
-        <a routerLink="/tasks/new" class="btn btn-primary">+ Nueva tarea</a>
+    <div class="page-header">
+      <h2>Mis tareas</h2>
+      <a routerLink="/tasks/new" class="btn-primary btn-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Nueva tarea
+      </a>
+    </div>
+
+    <form [formGroup]="filterForm" class="filters">
+      <input
+        type="text"
+        formControlName="title"
+        placeholder="Buscar por título..."
+        (input)="onFilterChange()"
+      />
+      <select formControlName="status" (change)="onFilterChange()">
+        @for (opt of statusOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+      <select formControlName="priority" (change)="onFilterChange()">
+        <option [value]="null">Prioridad: todas</option>
+        <option [value]="1">1 (Alta)</option>
+        <option [value]="2">2</option>
+        <option [value]="3">3</option>
+        <option [value]="4">4</option>
+        <option [value]="5">5 (Baja)</option>
+      </select>
+    </form>
+
+    @if (store.loading()) {
+      <div class="card" style="text-align:center; padding:2rem; color:var(--color-text-muted)">
+        Cargando tareas...
       </div>
-
-      <!-- Filters -->
-      <form [formGroup]="filterForm" class="filters">
-        <input
-          type="text"
-          formControlName="title"
-          placeholder="Buscar por título..."
-          (input)="onFilterChange()"
-        />
-        <select formControlName="status" (change)="onFilterChange()">
-          @for (opt of statusOptions; track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <select formControlName="priority" (change)="onFilterChange()">
-          <option [value]="null">Prioridad: todas</option>
-          <option [value]="1">1 (Alta)</option>
-          <option [value]="2">2</option>
-          <option [value]="3">3</option>
-          <option [value]="4">4</option>
-          <option [value]="5">5 (Baja)</option>
-        </select>
-      </form>
-
-      @if (store.loading()) {
-        <p>Cargando...</p>
-      } @else if (store.tasks().length === 0) {
-        <p class="empty">No hay tareas para mostrar.</p>
-      } @else {
+    } @else if (store.tasks().length === 0) {
+      <div class="card empty-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <p>No hay tareas para mostrar.</p>
+        <a routerLink="/tasks/new" class="link">Creá tu primera tarea</a>
+      </div>
+    } @else {
+      <div class="card" style="padding:0; overflow:hidden">
         <table class="task-table">
           <thead>
             <tr>
@@ -65,51 +79,53 @@ const STATUS_OPTIONS: { label: string; value: string }[] = [
           <tbody>
             @for (task of store.tasks(); track task.id) {
               <tr>
-                <td>
-                  <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+                <td class="task-title-cell">
+                  <a [routerLink]="['/tasks', task.id]" class="task-title">{{ task.title }}</a>
                 </td>
-                <td><span class="badge badge-{{ task.status }}">{{ task.status }}</span></td>
-                <td>{{ task.priority }}</td>
+                <td>
+                  <span class="badge badge-{{ task.status }}">{{ task.status }}</span>
+                </td>
+                <td>
+                  <span class="priority-value" [class]="priorityClass(task.priority)">
+                    {{ task.priority }}
+                  </span>
+                </td>
                 <td>{{ task.createdAt | date: 'dd/MM/yyyy' }}</td>
                 <td>
-                  <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-sm">Editar</a>
-                  <button class="btn btn-sm btn-danger" (click)="deleteTask(task)">Eliminar</button>
+                  <a [routerLink]="['/tasks', task.id, 'edit']" class="btn-secondary btn-sm">
+                    Editar
+                  </a>
+                  <button class="btn-danger btn-sm" (click)="deleteTask(task)">
+                    Eliminar
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
+      </div>
 
-        <!-- Pagination -->
-        <div class="pagination">
-          <button (click)="prevPage()" [disabled]="store.currentPage() <= 1">Anterior</button>
-          <span>Página {{ store.currentPage() }} de {{ store.totalPages() || 1 }}</span>
-          <button (click)="nextPage()" [disabled]="store.currentPage() >= store.totalPages()">Siguiente</button>
-        </div>
-      }
-    </div>
+      <div class="pagination">
+        <button
+          class="btn-secondary btn-sm"
+          (click)="prevPage()"
+          [disabled]="store.currentPage() <= 1"
+        >
+          Anterior
+        </button>
+        <span class="pagination-info">
+          Página {{ store.currentPage() }} de {{ store.totalPages() || 1 }}
+        </span>
+        <button
+          class="btn-secondary btn-sm"
+          (click)="nextPage()"
+          [disabled]="store.currentPage() >= store.totalPages()"
+        >
+          Siguiente
+        </button>
+      </div>
+    }
   `,
-  styles: [`
-    .container { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-    .filters { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    .filters input, .filters select { padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; }
-    .task-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
-    .task-table th, .task-table td { padding: 0.6rem; border-bottom: 1px solid #eee; text-align: left; }
-    .task-table th { font-weight: 600; background: #f9f9f9; }
-    .badge { padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
-    .badge-Pendiente { background: #fff3cd; color: #856404; }
-    .badge-EnProgreso { background: #cfe2ff; color: #084298; }
-    .badge-Completada { background: #d1e7dd; color: #0f5132; }
-    .btn { padding: 0.4rem 0.75rem; border-radius: 4px; text-decoration: none; border: none; cursor: pointer; font-size: 0.85rem; }
-    .btn-primary { background: #0d6efd; color: white; }
-    .btn-sm { background: #6c757d; color: white; }
-    .btn-danger { background: #dc3545; color: white; }
-    .pagination { display: flex; justify-content: center; gap: 1rem; align-items: center; }
-    .pagination button { padding: 0.4rem 0.8rem; }
-    .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .empty { color: #666; font-style: italic; }
-  `],
 })
 export class TaskListComponent implements OnInit {
   store = inject(TaskStore);
@@ -131,6 +147,12 @@ export class TaskListComponent implements OnInit {
       return;
     }
     this.store.loadTasks(this.store.query());
+  }
+
+  priorityClass(priority: number): string {
+    if (priority <= 2) return 'priority-high';
+    if (priority <= 3) return 'priority-medium';
+    return 'priority-low';
   }
 
   onFilterChange(): void {

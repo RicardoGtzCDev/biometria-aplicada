@@ -17,41 +17,65 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="container">
+    <div class="page-header">
       <h2>{{ isEdit ? 'Editar tarea' : 'Nueva tarea' }}</h2>
+    </div>
 
+    <div class="card" style="max-width:600px; margin:0 auto">
       @if (errorMessage) {
-        <div class="alert alert-error">{{ errorMessage }}</div>
+        <div class="alert-error">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ errorMessage }}
+        </div>
       }
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()">
         <div class="form-group">
           <label for="title">Título *</label>
-          <input id="title" type="text" formControlName="title" />
+          <input id="title" type="text" formControlName="title" placeholder="Ej: Revisar documentación" />
           @if (form.get('title')?.invalid && form.get('title')?.touched) {
-            <span class="field-error">El título es requerido (máx. 200 caracteres)</span>
+            <span class="field-error">
+              {{ form.get('title')?.errors?.['maxlength']
+                 ? 'Máximo 200 caracteres'
+                 : 'El título es requerido' }}
+            </span>
           }
         </div>
 
         <div class="form-group">
           <label for="description">Descripción</label>
-          <textarea id="description" formControlName="description" rows="4"></textarea>
+          <textarea
+            id="description"
+            formControlName="description"
+            rows="4"
+            placeholder="Agregá detalles sobre esta tarea..."
+          ></textarea>
           @if (form.get('description')?.invalid && form.get('description')?.touched) {
             <span class="field-error">Máximo 2000 caracteres</span>
           }
         </div>
 
         <div class="form-row">
-          <div class="form-group">
+          <div class="form-group" style="flex:1">
             <label for="priority">Prioridad (1–5)</label>
-            <input id="priority" type="number" formControlName="priority" min="1" max="5" />
+            <input
+              id="priority"
+              type="number"
+              formControlName="priority"
+              min="1"
+              max="5"
+            />
             @if (form.get('priority')?.invalid && form.get('priority')?.touched) {
               <span class="field-error">Valor entre 1 y 5</span>
             }
           </div>
 
           @if (isEdit) {
-            <div class="form-group">
+            <div class="form-group" style="flex:1.5">
               <label for="status">Estado</label>
               <select id="status" formControlName="status">
                 @for (opt of statusOptions; track opt.value) {
@@ -62,69 +86,42 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
           }
         </div>
 
-        <div class="actions">
-          <button type="submit" [disabled]="form.invalid || submitting">
-            {{ submitting ? 'Guardando...' : (isEdit ? 'Guardar cambios' : 'Crear tarea') }}
+        <div class="actions" style="border-top:none; padding-top:0; margin-top:1.5rem">
+          <button type="submit" class="btn-primary" [disabled]="form.invalid || submitting">
+            @if (submitting) {
+              <span class="btn-loading"></span>
+              Guardando...
+            } @else {
+              {{ isEdit ? 'Guardar cambios' : 'Crear tarea' }}
+            }
           </button>
-          <a routerLink="/tasks" class="btn-cancel">Cancelar</a>
+          <a routerLink="/tasks" class="btn-secondary" style="text-align:center">
+            Cancelar
+          </a>
         </div>
       </form>
     </div>
   `,
-  styles: [`
-    .container { max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
-    h2 { margin-bottom: 1.5rem; }
-    .form-group { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
-    .form-row { display: flex; gap: 1rem; }
-    .form-row .form-group { flex: 1; }
-    label { font-weight: 600; font-size: 0.9rem; }
-    input, textarea, select {
-      padding: 0.5rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      font-size: 1rem;
-      font-family: inherit;
-    }
-    input.ng-invalid.ng-touched, textarea.ng-invalid.ng-touched, select.ng-invalid.ng-touched { border-color: #dc3545; }
-    .field-error { color: #dc3545; font-size: 0.8rem; }
-    .alert-error {
-      padding: 0.75rem; background: #f8d7da; border: 1px solid #f5c6cb;
-      border-radius: 4px; color: #721c24; margin-bottom: 1rem;
-    }
-    .actions { display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem; }
-    button {
-      padding: 0.6rem 1.2rem; background: #0d6efd; color: white;
-      border: none; border-radius: 4px; cursor: pointer; font-size: 1rem;
-    }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-cancel {
-      padding: 0.6rem 1.2rem; background: #6c757d; color: white;
-      border-radius: 4px; text-decoration: none;
-    }
-  `],
 })
 export class TaskFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
-  // id from route param via withComponentInputBinding
   id = input<number>();
   submitting = false;
   errorMessage = '';
 
-  // isEdit from route.data — withComponentInputBinding does NOT bind static route.data
   get isEdit(): boolean {
     return !!this.route.snapshot.data['isEdit'];
   }
 
   constructor() {
-
-    // toObservable requires injection context — constructor is valid
     toObservable(this.store.selectedTask)
-      .pipe(takeUntilDestroyed())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((task) => {
         if (task && this.id()) {
           this.form.patchValue({
