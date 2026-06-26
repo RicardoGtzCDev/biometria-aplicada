@@ -55,7 +55,7 @@ describe('TaskFormComponent', () => {
   });
 
   it('should start in create mode (isEdit input defaults to false)', () => {
-    expect(component.isEdit()).toBeFalse();
+    expect(component.isEdit).toBeFalse();
   });
 
   it('should have invalid form when title is empty', () => {

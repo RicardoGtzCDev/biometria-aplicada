@@ -2,7 +2,7 @@ import { Component, inject, input, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TaskStore } from '../../../core/stores/task.store';
 import { TaskState } from '../../../shared/models/task.model';
 
@@ -18,7 +18,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
   imports: [ReactiveFormsModule, RouterLink],
   template: `
     <div class="container">
-      <h2>{{ isEdit() ? 'Editar tarea' : 'Nueva tarea' }}</h2>
+      <h2>{{ isEdit ? 'Editar tarea' : 'Nueva tarea' }}</h2>
 
       @if (errorMessage) {
         <div class="alert alert-error">{{ errorMessage }}</div>
@@ -50,7 +50,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
             }
           </div>
 
-          @if (isEdit()) {
+          @if (isEdit) {
             <div class="form-group">
               <label for="status">Estado</label>
               <select id="status" formControlName="status">
@@ -64,7 +64,7 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
 
         <div class="actions">
           <button type="submit" [disabled]="form.invalid || submitting">
-            {{ submitting ? 'Guardando...' : (isEdit() ? 'Guardar cambios' : 'Crear tarea') }}
+            {{ submitting ? 'Guardando...' : (isEdit ? 'Guardar cambios' : 'Crear tarea') }}
           </button>
           <a routerLink="/tasks" class="btn-cancel">Cancelar</a>
         </div>
@@ -106,17 +106,22 @@ const STATUS_OPTIONS: { label: string; value: TaskState }[] = [
 export class TaskFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
   store = inject(TaskStore);
 
   statusOptions = STATUS_OPTIONS;
-  isEdit = input<boolean>(false);
+  // id from route param via withComponentInputBinding
   id = input<number>();
   submitting = false;
   errorMessage = '';
 
+  // isEdit from route.data — withComponentInputBinding does NOT bind static route.data
+  get isEdit(): boolean {
+    return !!this.route.snapshot.data['isEdit'];
+  }
+
   constructor() {
-    debugger; // to avoid "unused" warning for injected services
     // toObservable requires injection context — constructor is valid
     toObservable(this.store.selectedTask)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -140,7 +145,7 @@ export class TaskFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.isEdit() && this.id()) {
+    if (this.isEdit && this.id()) {
       this.store.loadTask(this.id()!);
     }
   }
@@ -155,17 +160,15 @@ export class TaskFormComponent implements OnInit {
       title: val.title!,
       description: val.description || undefined,
       priority: val.priority!,
-      ...(this.isEdit() ? { status: val.status as TaskState } : {}),
+      ...(this.isEdit ? { status: val.status as TaskState } : {}),
     };
 
-    if (this.isEdit() && this.id()) {
+    if (this.isEdit && this.id()) {
       this.store.update({ id: this.id()!, dto: payload });
     } else {
       this.store.create(payload);
     }
 
-    // Navigation happens after store action (store doesn't have error state for mutations)
-    // For simplicity, navigate immediately — errors are silent in this store design
     setTimeout(() => {
       this.submitting = false;
       this.router.navigate(['/tasks']);
