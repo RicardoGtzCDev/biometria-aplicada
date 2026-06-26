@@ -60,45 +60,6 @@ src/app/
 └── shared/           # Components, pipes, models (typed forms)
 ```
 
-## Technical Decisions
-
-### Why Clean Architecture?
-Separation of concerns makes the domain logic testable without infrastructure concerns. The `Domain` project has **zero external dependencies**, making it stable across technology changes.
-
-### Why JWT with HMAC-SHA256 instead of RSA?
-HMAC-SHA256 is faster and simpler for single-server or horizontally-scaled setups where the signing key can be shared securely via environment variables. RSA would be preferable if tokens needed verification by third parties without sharing a secret.
-
-### Why soft-delete instead of hard-delete?
-Audit trail. `TaskDeleteLog` records who deleted a task and when. Combined with `TaskStateChange`, the system preserves a full lifecycle history even after deletion.
-
-### Why Angular standalone components?
-Angular 20 defaults to standalone components with no NgModules. Simpler mental model, smaller bundle size, easier lazy loading.
-
-### Why NgRx SignalStore instead of plain signals?
-Plain Angular signals handle component-level state well but don't solve shared state across components or async operations cleanly. NgRx SignalStore provides:
-
-- **Shared state**: `AuthStore` and `TaskStore` are injectable singletons consumed by multiple components.
-- **`rxMethod`**: Declarative async handling with automatic subscription management — no manual subscribe/unsubscribe.
-- **`patchState`**: Immutable state updates without boilerplate.
-- **`distinctUntilChanged(isEqual)`**: Deep-compare query cache prevents redundant HTTP calls when filters haven't changed.
-
-Full NgRx (actions/reducers/selectors/effects) is overkill for this project scope.
-
-### Why TypeScript path aliases (`@app/*`, `@env/*`)?
-Avoids `../../../../` relative path hell. Imports are stable regardless of file location. All imports use absolute aliases — no relative paths anywhere in the codebase.
-
-### Why typed Reactive Forms (`TFormControlCoverter<T>`)?
-Full type inference from form values. The `TFormControlCoverter<T>` utility maps an interface to `FormControl<T[P] | null>` for every field. **No `any`** anywhere in the frontend — production or tests.
-
-### Why SQL Server instead of PostgreSQL?
-Specified in the interview requirements. EF Core handles both equally well.
-
-### Why BCrypt with work factor 12?
-OWASP recommends a cost factor of at least 10. Factor 12 strikes a balance between security and response time (~250ms per hash on modern hardware).
-
-### Why EF Core migrations over raw SQL scripts?
-EF Core migrations are version-controlled, reproducible, and auto-applied on startup. Simpler for a team of one during interview development.
-
 ## Prerequisites
 
 - Docker + Docker Compose
@@ -243,3 +204,42 @@ frontend/
 .github/workflows/        # GitHub Actions CI/CD
 openspec/                # SDD artifacts
 ```
+
+## Technical Decisions
+
+### Why Clean Architecture?
+Separation of concerns makes the domain logic testable without infrastructure concerns. The `Domain` project has **zero external dependencies**, making it stable across technology changes.
+
+### Why JWT with HMAC-SHA256 instead of RSA?
+HMAC-SHA256 is faster and simpler for single-server or horizontally-scaled setups where the signing key can be shared securely via environment variables. RSA would be preferable if tokens needed verification by third parties without sharing a secret.
+
+### Why soft-delete instead of hard-delete?
+Audit trail. `TaskDeleteLog` records who deleted a task and when. Combined with `TaskStateChange`, the system preserves a full lifecycle history even after deletion.
+
+### Why Angular standalone components?
+Angular 20 defaults to standalone components with no NgModules. Simpler mental model, smaller bundle size, easier lazy loading.
+
+### Why NgRx SignalStore instead of plain signals?
+Plain Angular signals handle component-level state well but don't solve shared state across components or async operations cleanly. NgRx SignalStore provides:
+
+- **Shared state**: `AuthStore` and `TaskStore` are injectable singletons consumed by multiple components.
+- **`rxMethod`**: Declarative async handling with automatic subscription management — no manual subscribe/unsubscribe.
+- **`patchState`**: Immutable state updates without boilerplate.
+- **`distinctUntilChanged(isEqual)`**: Deep-compare query cache prevents redundant HTTP calls when filters haven't changed.
+
+Full NgRx (actions/reducers/selectors/effects) is overkill for this project scope.
+
+### Why TypeScript path aliases (`@app/*`, `@env/*`)?
+Avoids `../../../../` relative path hell. Imports are stable regardless of file location. All imports use absolute aliases — no relative paths anywhere in the codebase.
+
+### Why typed Reactive Forms (`TFormControlCoverter<T>`)?
+Full type inference from form values. The `TFormControlCoverter<T>` utility maps an interface to `FormControl<T[P] | null>` for every field. **No `any`** anywhere in the frontend — production or tests.
+
+### Why SQL Server instead of PostgreSQL?
+Specified in the interview requirements. EF Core handles both equally well.
+
+### Why BCrypt with work factor 12?
+OWASP recommends a cost factor of at least 10. Factor 12 strikes a balance between security and response time (~250ms per hash on modern hardware).
+
+### Why EF Core migrations over raw SQL scripts?
+EF Core migrations are version-controlled, reproducible, and auto-applied on startup. Simpler for a team of one during interview development.
