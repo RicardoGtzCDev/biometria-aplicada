@@ -176,9 +176,9 @@ Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.
 
 **CI (done):** Build backend → Test → Build frontend → Docker build
 
-**CD (pending):** Tag images → Push to registry → SSH to server → Pull & restart
+**CD (not implemented):** Tag images → Push to registry → SSH to server → Pull & restart
 
-*CD requires: Docker registry (Docker Hub, GHCR, etc.), SSH access to a production server, and credentials configured in Jenkins.*
+*CD is not implemented due to infrastructure requirements. See [Technical Decisions → Why CI with Jenkins but no CD?](#why-ci-with-jenkins-but-no-cd) for rationale.*
 
 ```bash
 docker compose -f docker-compose.jenkins.yml up --build -d
@@ -281,5 +281,5 @@ EF Core migrations are version-controlled, reproducible, and auto-applied on sta
 
 **Code-First**: entity classes in `Domain/Entities/` are the source of truth. EF Core reads them and generates the SQL to create/update tables. No manual schema scripts needed — changes to entities generate new migration files.
 
-### Why CI with Jenkins but no CD?
+### Why CI with Jenkins but no CD? {#why-ci-with-jenkins-but-no-cd}
 CI (build + test + docker images) is fully automated with Jenkins. CD (deploy) requires additional infrastructure not available in this environment: a Docker registry (Docker Hub, GHCR, etc.) to push images, SSH access to a production host, and credentials configured in Jenkins. CD steps are documented in the CI/CD section above.
