@@ -166,7 +166,13 @@ cd frontend && npm run e2e
 # Runs sequentially (1 worker) to avoid race conditions on shared login state.
 ```
 
+Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.webm`. Enable/disable in `playwright.config.ts` (`video: 'on'` / `'off'`). Playback at **0.1× speed** recommended.
+
 ### CI/CD — Jenkins (local)
+
+**CI (done):** Build backend → Test → Build frontend → Docker build
+
+**CD (pending):** Tag images → Push to registry → SSH to server → Pull & restart
 
 ```bash
 docker compose -f docker-compose.jenkins.yml up --build -d
@@ -177,7 +183,6 @@ docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 
 Requires Docker. Sets up Jenkins with DinD (Docker-in-Docker) agent for running pipeline stages.
 
-Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.webm`. Enable/disable in `playwright.config.ts` (`video: 'on'` / `'off'`). Playback at **0.1× speed** recommended.
 
 ## API Endpoints
 
