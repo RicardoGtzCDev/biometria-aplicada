@@ -280,3 +280,6 @@ OWASP recommends a cost factor of at least 10. Factor 12 strikes a balance betwe
 EF Core migrations are version-controlled, reproducible, and auto-applied on startup. Simpler for a team of one during interview development.
 
 **Code-First**: entity classes in `Domain/Entities/` are the source of truth. EF Core reads them and generates the SQL to create/update tables. No manual schema scripts needed — changes to entities generate new migration files.
+
+### Why CI with Jenkins but no CD?
+CI (build + test + docker images) is fully automated with Jenkins. CD (deploy) requires additional infrastructure not available in this environment: a Docker registry (Docker Hub, GHCR, etc.) to push images, SSH access to a production host, and credentials configured in Jenkins. CD steps are documented in the CI/CD section above.
