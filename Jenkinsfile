@@ -58,7 +58,7 @@ pipeline {
             steps {
                 sh '''
                     cd ${REPO_DIR}
-                    docker compose build
+                    docker-compose build
                 '''
             }
         }
