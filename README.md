@@ -169,7 +169,7 @@ cd frontend && npm run e2e
 ### CI/CD — Jenkins (local)
 
 ```bash
-docker compose -f docker-compose.jenkins.yml up -d
+docker compose -f docker-compose.jenkins.yml up --build -d
 # Access Jenkins at http://localhost:8080
 # Initial admin password:
 docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword

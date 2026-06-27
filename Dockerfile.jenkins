@@ -1,0 +1,20 @@
+FROM jenkins/jenkins:lts-jdk21
+
+USER root
+
+RUN apt-get update && apt-get install -y \
+    curl git \
+    && rm -rf /var/lib/apt/lists/*
+
+# .NET 8
+RUN curl -fsSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin \
+    --channel 8.0 \
+    --install-dir /opt/dotnet \
+    && ln -sf /opt/dotnet/dotnet /usr/local/bin/dotnet
+
+# Node.js 20
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+USER jenkins
