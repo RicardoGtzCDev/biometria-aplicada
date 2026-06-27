@@ -35,9 +35,8 @@ pipeline {
             steps {
                 sh '''
                     cd backend
-                    dotnet test TaskManager.sln -c Release --verbosity normal --collect:"XPlat Code Coverage"
+                    dotnet test TaskManager.sln -c Release --verbosity normal
                 '''
-                publishCoverage adapters: [report('**/coverage.cobertura.xml')]
             }
         }
 
