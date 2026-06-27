@@ -164,6 +164,7 @@ cd frontend && npm run e2e
 #   8. Register and log in
 #
 # Runs sequentially (1 worker) to avoid race conditions on shared login state.
+```
 
 ### CI/CD — Jenkins (local)
 
@@ -171,7 +172,7 @@ cd frontend && npm run e2e
 docker compose -f docker-compose.jenkins.yml up -d
 # Access Jenkins at http://localhost:8080
 # Initial admin password:
-docker compose -f docker-compose.jenkins.yml logs jenkins | grep "Please use"
+docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
 Requires Docker. Sets up Jenkins with DinD (Docker-in-Docker) agent for running pipeline stages.

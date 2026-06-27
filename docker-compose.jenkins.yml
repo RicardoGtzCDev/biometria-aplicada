@@ -14,7 +14,6 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
     environment:
-      - JENKINS_OPTS="--prefix=/jenkins"
       - DOCKER_HOST=tcp://docker:2375
     networks:
       - jenkins_net
