@@ -10,7 +10,7 @@ ASP.NET Core 8 / Angular 20 / SQL Server / Docker.
 | Frontend | Angular 20 standalone, lazy routes, NgRx SignalStore |
 | Database | SQL Server 2022 |
 | Auth | OWASP-compliant passwords, JWT 24h |
-| CI/CD | Jenkins Pipeline (Jenkinsfile) |
+| CI/CD | Jenkins Pipeline: CI + Docker build (CD pendiente de configuración de servidor) |
 
 ## Architecture
 
