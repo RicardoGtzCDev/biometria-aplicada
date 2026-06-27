@@ -53,6 +53,15 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy: Docker Build') {
+            steps {
+                sh '''
+                    cd ${REPO_DIR}
+                    docker compose build
+                '''
+            }
+        }
     }
 
     post {
