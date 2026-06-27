@@ -16,17 +16,17 @@ ASP.NET Core 8 / Angular 20 / SQL Server / Docker.
 
 ```
 ┌─────────────────────────────┐     ┌──────────────┐
-│     Angular 20 SPA          │────▶│  nginx      │
+│     Angular 20 SPA          │────▶│  nginx       │
 │     (port 4200)             │     │  reverse     │
 │                             │     │  proxy       │
 │  Lazy-loaded features:      │     │  (port 80)   │
-│  • /auth (login, register) │     └──────┬───────┘
-│  • /tasks (list, form,     │            │
-│    detail)                 │            │ /api/*
+│  • /auth (login, register)  │     └──────┬───────┘
+│  • /tasks (list, form,      │            │
+│    detail)                  │            │ /api/*
 └─────────────────────────────┘            ▼
                                       ┌──────────────┐
 ┌─────────────────────────────┐       │  ASP.NET     │
-│     Docker network          │───────▶│  Core 8 API  │
+│     Docker network          │──────▶│  Core 8 API  │
 │                             │       │  (port 5000) │
 └─────────────────────────────┘       └──────┬───────┘
                                              │
@@ -82,6 +82,15 @@ docker compose up --build
 | API | http://localhost:5000 |
 | Swagger | http://localhost:5000/swagger |
 
+## Test User (Development)
+
+On first startup with `ASPNETCORE_ENVIRONMENT=Development`, a seed user is created automatically:
+
+| Email | Password |
+|---|---|
+| demo@biometria.com | Demo1234! |
+
+
 ## Development (local)
 
 ### Backend
@@ -100,14 +109,18 @@ dotnet run --project src/API
 
 **Query the DB** (SQL Server running in Docker):
 
-GUI: [Azure Data Studio](https://learn.microsoft.com/en-us/azure-data-studio/download-azure-data-studio) → connect to `localhost,1433`, user `sa`, password from `.env`, database `TaskManagerDb`.
-
 Terminal:
 ```bash
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd \
   -S localhost -U sa -P "$MSSQL_SA_PASSWORD" \
   -d TaskManagerDb -C
-```
+``` 
+
+or
+
+GUI: [Azure Data Studio](https://learn.microsoft.com/en-us/azure-data-studio/download-azure-data-studio) → connect to `localhost,1433`, user `sa`, password from `.env`, database `TaskManagerDb`.
+
+
 
 Tables: `Users`, `Tasks`, `TaskStateChanges`, `TaskDeleteLogs`.
 
@@ -121,15 +134,6 @@ ng serve
 npm run e2e
 ```
 
-## Test User (Development)
-
-On first startup with `ASPNETCORE_ENVIRONMENT=Development`, a seed user is created automatically:
-
-| Email | Password |
-|---|---|
-| demo@biometria.com | Demo1234! |
-
-Register additional users at http://localhost:4200/auth/register.
 
 ## Testing
 
@@ -173,6 +177,8 @@ Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.
 **CI (done):** Build backend → Test → Build frontend → Docker build
 
 **CD (pending):** Tag images → Push to registry → SSH to server → Pull & restart
+
+*CD requires: Docker registry (Docker Hub, GHCR, etc.), SSH access to a production server, and credentials configured in Jenkins.*
 
 ```bash
 docker compose -f docker-compose.jenkins.yml up --build -d
