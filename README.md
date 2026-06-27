@@ -175,7 +175,6 @@ docker compose -f docker-compose.jenkins.yml logs jenkins | grep "Please use"
 ```
 
 Requires Docker. Sets up Jenkins with DinD (Docker-in-Docker) agent for running pipeline stages.
-```
 
 Video recordings are saved in `frontend/test-results/<test-name>-chromium/video.webm`. Enable/disable in `playwright.config.ts` (`video: 'on'` / `'off'`). Playback at **0.1× speed** recommended.
 
