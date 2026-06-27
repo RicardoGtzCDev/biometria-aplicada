@@ -4,19 +4,23 @@ pipeline {
     environment {
         DOTNET_VERSION = '8.0'
         NODE_VERSION = '20'
+        REPO_DIR = 'biometria-api'
     }
 
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                sh '''
+                    rm -rf ${REPO_DIR}
+                    git clone /repo.git ${REPO_DIR}
+                '''
             }
         }
 
         stage('Backend: Build') {
             steps {
                 sh '''
-                    cd backend
+                    cd ${REPO_DIR}/backend
                     dotnet restore TaskManager.sln
                     dotnet build TaskManager.sln -c Release --no-restore
                 '''
@@ -26,7 +30,7 @@ pipeline {
         stage('Backend: Test') {
             steps {
                 sh '''
-                    cd backend
+                    cd ${REPO_DIR}/backend
                     dotnet test TaskManager.sln -c Release --verbosity normal
                 '''
             }
@@ -35,7 +39,7 @@ pipeline {
         stage('Frontend: Install') {
             steps {
                 sh '''
-                    cd frontend
+                    cd ${REPO_DIR}/frontend
                     npm ci
                 '''
             }
@@ -44,7 +48,7 @@ pipeline {
         stage('Frontend: Build') {
             steps {
                 sh '''
-                    cd frontend
+                    cd ${REPO_DIR}/frontend
                     npm run build
                 '''
             }
