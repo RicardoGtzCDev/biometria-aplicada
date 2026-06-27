@@ -4,6 +4,8 @@ USER root
 
 RUN apt-get update && apt-get install -y \
     curl git libicu-dev docker.io docker-compose \
+    && groupmod -g 955 docker \
+    && usermod -aG docker jenkins \
     && rm -rf /var/lib/apt/lists/*
 
 # .NET 8
